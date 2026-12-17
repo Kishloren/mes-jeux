@@ -114,7 +114,19 @@
       ctx.fillStyle = plein ? "#1B324B" : "#FFFDF8"; ctx.fill();
       if (!plein) { ctx.strokeStyle = "#C8843F"; ctx.lineWidth = 2; ctx.stroke(); }
     };
-    if (motif === "mk") {
+    if (motif === "pl") {
+      // Trois pièces de 3 × 3 assemblées, la quatrième en chemin vers sa place.
+      const PCS = [["TAS", "O#R", "LIT"], ["ERE", "#UN", "ANE"], ["MER", "I#E", "SEL"], ["OSE", "NE#", "TES"]];
+      ctx.font = police(20);
+      const piece = (lignes, x0, y0) => lignes.forEach((r, i) => [...r].forEach((l, j) => {
+        const x = x0 + j * 34, y = y0 + i * 34;
+        rect(x, y, 32, 32, 3);
+        ctx.fillStyle = l === "#" ? "#1B324B" : "#FFFDF8"; ctx.fill();
+        if (l !== "#") { ctx.strokeStyle = "#C8843F"; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = "#1B324B"; ctx.fillText(l, x + 16, y + 23); }
+      }));
+      piece(PCS[0], 126, 300); piece(PCS[1], 236, 300); piece(PCS[2], 126, 410);
+      ctx.save(); ctx.translate(300, 470); ctx.rotate(0.16); piece(PCS[3], -51 + 14, -51 + 10); ctx.restore();
+    } else if (motif === "mk") {
       // Petite grille à cases noires, avec un mot casé.
       const G = ["#MOT#", "E#I#C", "LAC#I", "#S#ME"];
       ctx.font = police(24);

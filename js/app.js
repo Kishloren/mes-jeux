@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const VERSION_APP = "40"; // à incrémenter avec VERSION dans sw.js
+  const VERSION_APP = "41"; // à incrémenter avec VERSION dans sw.js
 
   const Store = {
     get(cle, defaut) {
@@ -117,6 +117,7 @@
       ["mots-zigzag", "Mots en zigzag", "zz", `<span class="t-mini t-avec-trace" style="--n:4">${[..."ZIGZMATOCHES"].map((l) => `<i>${l}</i>`).join("")}${trace("0.5,0.5 1.5,0.5 1.5,1.5 2.5,1.5 2.5,0.5 3.5,0.5 3.5,2.5", 4, 3)}</span>`],
       ["mots-cases", "Mots casés", "mk", grille(["# M O T", "L A C #", "# I # A", "A L L O"])],
       ["alphamot", "Alphamot", "am", `<span class="t-mini t-am2" style="--n:3"><i class="d">AEIST<br>T ↴</i><i>A</i><i>T</i><i>T</i><i>I</i><i class="d">**→</i><i>S</i><i></i><i>E</i></span>`],
+      ["puzzlettres", "Puzzlettres", "pl", `<span class="t-pl2">${["TAS|O#R|LIT", "ERE|#UN|ANE"].map((p) => `<span class="t-mini" style="--n:3">${p.split("|").join("").split("").map((l) => (l === "#" ? '<i class="n"></i>' : `<i>${l}</i>`)).join("")}</span>`).join("")}</span>`],
       ["sudoku", "Sudoku", "sdk", grille(["5 3 .", "6 . 1", ". 9 8"], "t-sdk2", true)],
       ["puzzle", "Puzzle", "pz", `<span class="t-mini t-pieces">${pieces}</span>`],
     ];
@@ -346,6 +347,25 @@
           </a>`, entamee: p.places > 1 };
       },
       raz: "Tous les mots casés retourneront dans la liste.",
+    },
+    puzzlettres: {
+      nom: "Puzzlettres",
+      motif: "pl",
+      module: () => window.Puzzlettres,
+      fini: (g) => window.Puzzlettres.progression(g).fini,
+      carte(g, href) {
+        const p = window.Puzzlettres.progression(g);
+        let etat, classe = "";
+        if (p.fini) { etat = "Terminée ✓"; classe = "finie"; }
+        else if (!p.posees) etat = `${p.total} pièces à placer`;
+        else etat = `${p.posees} pièces sur ${p.total}`;
+        return { html: `<a class="carte ${classe}" href="${href}">
+            <span class="carte-nom">${echap(g.nom)}</span>
+            <span class="carte-etat">${etat}</span>
+            <span class="barre-prog"><span style="width:${(100 * p.posees) / p.total}%"></span></span>
+          </a>`, entamee: p.posees > 0 };
+      },
+      raz: "Toutes les pièces retourneront dans le bac.",
     },
     alphamot: {
       nom: "Alphamot",
