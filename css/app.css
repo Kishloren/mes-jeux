@@ -986,3 +986,58 @@ button { font: inherit; color: inherit; }
 }
 .barre-jeu.serree .pz-btn-partie small { display: none; }
 .barre-jeu.serree .pz-btn-partie b { font-size: 15px; }
+
+/* ---------- Accueil : six catégories qui remplissent l'écran, sans défilement ----------
+   Portrait : 2 colonnes × 3 rangées ; paysage : 3 × 2. Le dessin de chaque tuile est agrandi
+   par ajusterCategories (zoom) selon la place. */
+.portail { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+.portail .entete-portail { flex: none; padding: 18px 90px 4px; }
+.portail .entete-portail h1 { font-size: clamp(30px, 5vmin, 46px); line-height: 60px; }
+.categories {
+  flex: 1; min-height: 0; display: grid; gap: clamp(10px, 2vmin, 22px);
+  grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr));
+  padding: clamp(8px, 1.6vmin, 18px) clamp(10px, 2.4vmin, 24px);
+}
+@media (orientation: landscape) {
+  .categories { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+}
+.portail .version { flex: none; margin: 0 0 6px; font-size: 13px; }
+.categorie { aspect-ratio: auto; min-height: 0; border-radius: 22px; padding: 2vmin 10px; justify-content: space-evenly; }
+.categorie .t-pastille { font-size: clamp(17px, 3.4vmin, 32px); padding: 0.25em 0.8em; }
+.c-dessin { display: flex; align-items: center; justify-content: center; }
+.c-lettres    { --c1: #9775fa; --c2: #6741d9; --ct: #3b1d8f; }
+.c-casse      { --c1: #3bc9db; --c2: #1098ad; --ct: #0b4f5c; }
+.c-classiques { --c1: #d9a066; --c2: #9c6230; --ct: #4a2a10; }
+.c-societe    { --c1: #ffd43b; --c2: #f59f00; --ct: #7a4a00; }
+.categorie.bientot { filter: saturate(0.45); opacity: 0.8; cursor: default; }
+.categorie.bientot:active { transform: none; }
+.c-bientot {
+  position: absolute; top: 14px; right: -34px; transform: rotate(35deg); width: 140px; text-align: center;
+  background: #fff; color: var(--ct); font: 800 14px/1.8 system-ui, sans-serif; box-shadow: 0 2px 4px rgba(0,0,0,.2);
+}
+/* Jeux de lettres : deux mini-grilles qui se chevauchent. */
+.c-pile { display: flex; align-items: center; }
+.c-pile .t-mini + .t-mini { margin-left: -26px; transform: translateY(18px) rotate(6deg); }
+/* Classiques : damier. */
+.c-damier {
+  display: grid; grid-template-columns: repeat(4, 26px); border: 4px solid var(--ct); border-radius: 4px;
+  transform: rotate(-4deg); box-shadow: 0 4px 10px rgba(0,0,0,.25);
+}
+.c-damier i { height: 26px; background: #fbeedc; display: flex; align-items: center; justify-content: center; }
+.c-damier i.f { background: #8a5a2e; }
+.c-damier b { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 2px 3px rgba(0,0,0,.35); }
+.c-damier b.noir { background: #222; }
+.c-damier b.blanc { background: #fff; }
+/* Jeux de société : deux dés. */
+.c-des { display: flex; gap: 6px; }
+.c-de { width: 48px; height: 48px; filter: drop-shadow(0 3px 4px rgba(0,0,0,.3)); }
+.c-de rect { fill: #fff; stroke: var(--ct); stroke-width: 2; }
+.c-de circle { fill: var(--ct); }
+/* Petits téléphones : titre sur une ligne, ruban « Bientôt » qui ne masque pas le nom. */
+.portail .entete-portail h1 { white-space: nowrap; }
+@media (max-width: 420px) {
+  .portail .entete-portail { padding: 12px 64px 2px; }
+  .categorie .t-pastille { font-size: 15px; padding: 0.25em 0.6em; }
+  .c-bientot { top: 8px; right: -38px; width: 120px; font-size: 11px; }
+  .categorie.bientot .t-pastille { margin-top: 14px; }
+}

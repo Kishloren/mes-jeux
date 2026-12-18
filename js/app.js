@@ -185,10 +185,9 @@
   // Toutes les grilles : celles livrées avec l'appli puis celles de la Bibliothèque.
   const photos = () => window.Bibliotheque.photos;
 
-  // Portail : une petite tuile par jeu, dans la charte graphique de ses couvertures.
-  function ecranPortail() {
-    vider();
-    document.title = "Mes jeux";
+  // ---------- Portail : six catégories plein écran, puis les jeux de chaque catégorie ----------
+  // Dessins des tuiles de jeux, dans la charte graphique de leurs couvertures : [id, nom, classe, dessin].
+  function dessinsJeux() {
     const p = photos()[0];
     // Mini-grille : rangées de cases ; « # » case noire, « . » case vide, « 7M » nombre + lettre.
     const grille = (rangees, classe = "", brut = false) => {
@@ -204,7 +203,7 @@
     const pieces = p
       ? Array.from({ length: 6 }, (_, i) => `<i style="background-image:url('${p.mini}');background-position:${(i % 3) * 50}% ${Math.floor(i / 3) * 100}%"></i>`).join("")
       : Array.from({ length: 6 }, (_, i) => `<i class="c${i}"></i>`).join("");
-    const JEUX_PORTAIL = [
+    return [
       ["chasse-croise", "Chassé-croisé", "cc", grille(["1L 2A . 4M", "5E # 7S 8O", "9M 10O . 12T"])],
       ["mots-codes", "Mots codés", "mc", grille(["7M 3O 12T #", "# 9U . 3O", "4A 7M 3O 1R"])],
       ["mot-mysterieux", "Mot mystérieux", "mm", `<span class="t-mini t-avec-trace" style="--n:4">${[..."MOTSALIRECHE"].map((l) => `<i>${l}</i>`).join("")}${trace("0.5,1.5 3.5,1.5", 4, 3)}</span>`],
@@ -216,24 +215,101 @@
       ["sudoku", "Sudoku", "sdk", grille(["5 3 .", "6 . 1", ". 9 8"], "t-sdk2", true)],
       ["puzzle", "Puzzle", "pz", `<span class="t-mini t-pieces">${pieces}</span>`],
     ];
-    // Par ordre alphabétique du nom du jeu.
-    JEUX_PORTAIL.sort((x, y) => x[1].localeCompare(y[1], "fr"));
-    const tuiles = JEUX_PORTAIL.map(([href, nom, cls, dessin]) => `
+  }
+  const tuileJeu = ([href, nom, cls, dessin]) => `
           <a class="tuile t-vif t-${cls}" href="#/${href}">
             <span class="t-pastille">${nom}</span>
             ${dessin}
-          </a>`).join("");
+          </a>`;
+
+  // Catégories de l'accueil. jeux : identifiants des jeux de la catégorie (page de la catégorie) ;
+  // lien : la catégorie est un jeu, on y va directement ; ni l'un ni l'autre : « Bientôt ».
+  const CATEGORIES = [
+    { id: "lettres", nom: "Jeux de lettres", cls: "lettres", jeux: ["alphamot", "chasse-croise", "mot-mysterieux", "mots-cases", "mots-codes", "mots-zigzag", "puzzlettres"] },
+    { id: "casse-tetes", nom: "Casse-têtes", cls: "casse", jeux: ["sudoku"] },
+    { id: "puzzle", nom: "Puzzle", cls: "pz", lien: "#/puzzle" },
+    { id: "reussites", nom: "Réussites", cls: "rs", lien: "#/reussites" },
+    { id: "classiques", nom: "Classiques", cls: "classiques", jeux: [] },
+    { id: "societe", nom: "Jeux de société", cls: "societe", jeux: [] },
+  ];
+  const categorieDe = (jeu) => CATEGORIES.find((c) => c.jeux && c.jeux.includes(jeu));
+  // Retour depuis l'accueil d'un jeu : sa catégorie, ou l'accueil.
+  const retourJeu = (jeu) => { const c = categorieDe(jeu); return c ? [`#/${c.id}`, `← ${c.nom}`] : ["#/", "← Accueil"]; };
+
+  function dessinCategorie(c, d) {
+    const jeu = (id) => (d.find((x) => x[0] === id) || [])[3] || "";
+    if (c.id === "lettres") return `<span class="c-pile">${jeu("mots-cases")}${jeu("mots-codes")}</span>`;
+    if (c.id === "casse-tetes") return jeu("sudoku");
+    if (c.id === "puzzle") return jeu("puzzle");
+    if (c.id === "reussites") return jeu("reussites");
+    if (c.id === "classiques") {
+      // Damier de 4 × 4 avec deux pions.
+      return `<span class="c-damier">${Array.from({ length: 16 }, (_, i) => {
+        const fonce = (i + Math.floor(i / 4)) % 2;
+        const pion = i === 5 ? '<b class="noir"></b>' : i === 10 ? '<b class="blanc"></b>' : "";
+        return `<i class="${fonce ? "f" : ""}">${pion}</i>`;
+      }).join("")}</span>`;
+    }
+    // Jeux de société : deux dés.
+    const de = (pts, r) => `<svg class="c-de" viewBox="0 0 60 60" style="transform:rotate(${r}deg)" aria-hidden="true"><rect x="2" y="2" width="56" height="56" rx="11"/>${pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.5"/>`).join("")}</svg>`;
+    return `<span class="c-des">${de([[16, 16], [30, 30], [44, 44]], -10)}${de([[16, 16], [44, 16], [16, 44], [44, 44], [30, 30]], 12)}</span>`;
+  }
+
+  // Chaque dessin de catégorie grandit jusqu'à occuper une bonne part de sa tuile.
+  function ajusterCategories() {
+    document.querySelectorAll(".categorie").forEach((t) => {
+      const d = t.querySelector(".c-dessin");
+      if (!d) return;
+      d.style.zoom = 1;
+      const r = d.getBoundingClientRect(), T = t.getBoundingClientRect();
+      const nom = t.querySelector(".t-pastille").getBoundingClientRect().height;
+      const z = Math.min((T.width * 0.72) / r.width, ((T.height - nom) * 0.62) / r.height, 2.6);
+      d.style.zoom = Math.max(0.5, z).toFixed(2);
+    });
+  }
+  window.addEventListener("resize", () => { if (document.querySelector(".categories")) ajusterCategories(); });
+
+  function ecranPortail() {
+    vider();
+    document.title = "Mes jeux";
+    const d = dessinsJeux();
+    const tuiles = CATEGORIES.map((c) => {
+      const vide = !c.lien && !c.jeux.length;
+      const href = c.lien || `#/${c.id}`;
+      const contenu = `<span class="t-pastille">${c.nom}</span><span class="c-dessin">${dessinCategorie(c, d)}</span>${vide ? '<span class="c-bientot">Bientôt</span>' : ""}`;
+      return vide
+        ? `<span class="tuile t-vif categorie c-${c.cls} bientot" aria-disabled="true">${contenu}</span>`
+        : `<a class="tuile t-vif categorie c-${c.cls}" href="${href}">${contenu}</a>`;
+    }).join("");
     app.innerHTML = `
-      <div class="page">
+      <div class="portail">
         <header class="entete-portail">
           <a class="btn-reglages" href="#/parametres" aria-label="Paramètres">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
           </a>
           <h1>Mes jeux</h1>
-          <p>Choisissez une activité</p>
         </header>
-        <div class="tuiles">${tuiles}</div>
+        <div class="categories">${tuiles}</div>
         <p class="version">version ${VERSION_APP}</p>
+      </div>`;
+    ajusterCategories();
+  }
+
+  // Page d'une catégorie : ses jeux, par ordre alphabétique.
+  function ecranCategorie(id) {
+    const c = CATEGORIES.find((x) => x.id === id && x.jeux && x.jeux.length);
+    if (!c) { location.hash = "#/"; return; }
+    vider();
+    document.title = c.nom;
+    const d = dessinsJeux().filter((x) => c.jeux.includes(x[0])).sort((x, y) => x[1].localeCompare(y[1], "fr"));
+    app.innerHTML = `
+      <div class="page">
+        <header class="barre">
+          <a class="btn btn-retour" href="#/">← Accueil</a>
+          <h1>${echap(c.nom)}</h1>
+        </header>
+        <p class="pz-consigne">Choisissez un jeu</p>
+        <div class="tuiles">${d.map(tuileJeu).join("")}</div>
       </div>`;
   }
 
@@ -259,7 +335,7 @@
     app.innerHTML = `
       <div class="page">
         <header class="barre">
-          <a class="btn btn-retour" href="#/">← Accueil</a>
+          <a class="btn btn-retour" href="${retourJeu("sudoku")[0]}">${retourJeu("sudoku")[1]}</a>
           <h1>Sudoku</h1>
         </header>
         <p class="pz-consigne">Choisissez un niveau</p>
@@ -344,11 +420,12 @@
         </a>`).join("");
   }
 
-  function pageAccueilJeu({ titre, plus, consigne, items, vide }) {
+  function pageAccueilJeu({ titre, plus, consigne, items, vide, jeu }) {
+    const [retour, libelle] = retourJeu(jeu);
     app.innerHTML = `
       <div class="page">
         <header class="barre">
-          <a class="btn btn-retour" href="#/">← Accueil</a>
+          <a class="btn btn-retour" href="${retour}">${echap(libelle)}</a>
           <h1>${echap(titre)}</h1>
           <span class="espace"></span>
           <a class="btn btn-plus" href="${plus}" aria-label="Ajouter des packs">＋</a>
@@ -527,7 +604,7 @@
     document.title = J.nom;
     const liste = packsJeu(type);
     pageAccueilJeu({
-      titre: J.nom,
+      titre: J.nom, jeu: type,
       plus: "#/" + type + "-ajouter",
       consigne: "Choisissez un carnet",
       vide: "Aucune grille pour l'instant.",
@@ -1019,6 +1096,7 @@
     else if (ecran === "puzzle-ajouter") ecranAjoutPZ();
     else if (ecran === "ajouter-photo") ecranAjoutPhoto(a || "");
     else if (ecran === "parametres") ecranParametres();
+    else if (CATEGORIES.some((c) => c.id === ecran && c.jeux && c.jeux.length)) ecranCategorie(ecran);
     else if (ecran === "reussites" && a) ecranJeuReussite(a);
     else if (ecran === "reussites") ecranAccueilReussites();
     else if (ecran === "sudoku" && a) ecranJeuSudoku(a);
