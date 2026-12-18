@@ -454,6 +454,14 @@
         image: scene(600, 270, piece(250, 15, ["ERE", "#UN", "ANE"]) + trou(250, 135) + fleche(380, 75, 500, 150, -0.3) + toucher(310, 75)),
         texte: "<p>Une pièce posée peut changer de place.</p><p>Vous pouvez aussi la remettre dans le bac.</p>",
       },
+      {
+        titre: "Ranger le bac",
+        image: scene(600, 230, `<rect x="10" y="20" width="580" height="190" rx="14" fill="#ffffff" stroke="#dbe8f7" stroke-width="4"/>`
+          + piece(45, 45, ["TAS", "O#R", "LIT"], 34) + piece(180, 45, ["ERE", "#UN", "ANE"], 34) + piece(315, 45, ["E#A", "RAS", "ROI"], 34)
+          + piece(450, 45, ["MER", "IL#", "SOU"], 34) + toucher(501, 96)
+          + `<rect x="158" y="38" width="7" height="116" rx="3" fill="#e8590c"/>` + fleche(490, 180, 175, 175, -0.15)),
+        texte: "<p>Dans le bac, faites glisser une pièce <b>entre deux autres</b>.</p><p>Rangez ainsi les pièces à votre idée, par exemple celles qui se ressemblent.</p>",
+      },
       pageBoutons(VAA, ["Vérifier", "Aide"], [
         ["Vérifier", "montre en rouge les pièces mal placées."],
         ["Aide", "pose une bonne pièce pour vous, ou vide la grille."],

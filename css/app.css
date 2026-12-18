@@ -805,6 +805,9 @@ button { font: inherit; color: inherit; }
 .pl-bac .pl-piece.choisie i:not(.n) { background: var(--sel); }
 .pl-bac-vide { margin: auto; color: var(--gris); font-size: 18px; }
 .pl-piece.souleve { opacity: 0.25; }
+/* Réorganisation du bac : trait orange là où la pièce glissée va se ranger. */
+.pl-bac .pl-piece.avant { box-shadow: -8px 0 0 -1px #e67700; }
+.pl-bac .pl-piece.apres { box-shadow: 8px 0 0 -1px #e67700; }
 .pl-fantome {
   position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; opacity: 0.92;
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35); cursor: grabbing;

@@ -45,7 +45,8 @@
   }
 
   const cle = (g) => "pl-" + g.id;
-  // État : p = { place: indice de la pièce posée } ; f = grille terminée.
+  // État : p = { place: indice de la pièce posée } ; o = ordre des pièces dans le bac (le joueur le
+  // change en glissant une pièce entre deux autres) ; f = grille terminée.
   function charger(g, A) {
     const s = UI.Store.get(cle(g), null) || {};
     const place = new Map(), prises = new Set();
@@ -56,7 +57,10 @@
         place.set(k, i); prises.add(i);
       });
     }
-    return { place, fini: !!s.f };
+    const n = g.pieces.length;
+    const ordre = Array.isArray(s.o) && s.o.length === n && new Set(s.o).size === n && s.o.every((i) => Number.isInteger(i) && i >= 0 && i < n)
+      ? s.o.slice() : g.pieces.map((_, i) => i);
+    return { place, ordre, fini: !!s.f };
   }
   function progression(g) {
     const A = analyser(g);
@@ -73,7 +77,7 @@
     const { cols, rangs, attendu, contenu } = A;
     const N = attendu.length;
     const st = charger(g, A);
-    const { place } = st;               // place -> pièce
+    const { place, ordre } = st;        // place -> pièce ; ordre du bac
     const ou = () => new Map([...place].map(([k, i]) => [i, k])); // pièce -> place
     let choix = null;                    // pièce choisie (indice), au bac ou posée
     UI.Historique.suivre(cle(g));
@@ -103,7 +107,7 @@
 
     const juste = (k) => place.has(k) && contenu[place.get(k)] === attendu[k];
     const resolu = () => place.size === N && attendu.every((_, k) => juste(k));
-    const sauver = () => UI.Store.set(cle(g), { p: Object.fromEntries(place), f: resolu() });
+    const sauver = () => UI.Store.set(cle(g), { p: Object.fromEntries(place), o: ordre, f: resolu() });
 
     function majTout() {
       elPlaces.forEach((d, k) => {
@@ -114,8 +118,8 @@
         d.classList.toggle("err", erreurs.has(k));
       });
       const o = ou();
-      // Le bac garde l'ordre de présentation : une pièce retirée retrouve sa place dans le bac.
-      elBac.innerHTML = g.pieces.map((p, i) => (o.has(i) ? "" : `<div class="pl-piece${i === choix ? " choisie" : ""}" data-i="${i}">${htmlPiece(p.lignes)}</div>`)).join("")
+      // Le bac garde son ordre (celui du joueur) : une pièce retirée retrouve sa place dans le bac.
+      elBac.innerHTML = ordre.map((i) => (o.has(i) ? "" : `<div class="pl-piece${i === choix ? " choisie" : ""}" data-i="${i}">${htmlPiece(g.pieces[i].lignes)}</div>`)).join("")
         || `<p class="pl-bac-vide">${resolu() ? "" : "Toutes les pièces sont posées."}</p>`;
       elPL.classList.toggle("termine", resolu());
       elPL.classList.toggle("avec-choix", choix !== null);
@@ -136,9 +140,18 @@
       majTout();
       verifierFin();
     }
-    function auBac(i) {
+    // Retour au bac ; avec voisine (pièce j du bac, apres), la pièce s'y range juste avant ou juste
+    // après elle : c'est ainsi qu'on réorganise le bac.
+    function auBac(i, voisine) {
       const depuis = ou().get(i);
-      if (depuis !== undefined) { place.delete(depuis); erreurs.delete(depuis); sauver(); }
+      let change = false;
+      if (depuis !== undefined) { place.delete(depuis); erreurs.delete(depuis); change = true; }
+      if (voisine && voisine.j !== i) {
+        ordre.splice(ordre.indexOf(i), 1);
+        ordre.splice(ordre.indexOf(voisine.j) + (voisine.apres ? 1 : 0), 0, i);
+        change = true;
+      }
+      if (change) sauver();
       choix = null;
       majTout();
     }
@@ -168,8 +181,20 @@
       if (!el) return null;
       const p = el.closest(".pl-place");
       if (p) return { place: +p.dataset.k };
-      if (el.closest(".pl-bac")) return { bac: true };
+      if (el.closest(".pl-bac")) return { bac: true, voisine: voisineBac(x, y) };
       return null;
+    }
+    // Pièce du bac la plus proche du doigt (hors pièce soulevée) : on se rangera avant elle si le
+    // doigt est sur sa moitié gauche, après sinon.
+    function voisineBac(x, y) {
+      let mieux = null;
+      elBac.querySelectorAll(".pl-piece:not(.souleve)").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
+        const d = dx * dx + 4 * dy * dy; // une rangée plus haute ou plus basse compte davantage
+        if (!mieux || d < mieux.d) mieux = { d, j: +el.dataset.i, el, apres: x > r.left + r.width / 2 };
+      });
+      return mieux;
     }
     function debutGlisser(e) {
       const el = geste.el, r = el.getBoundingClientRect();
@@ -192,6 +217,12 @@
       f.style.transform = `translate(${e.clientX - geste.dx}px, ${e.clientY - geste.dy}px)`;
       const c = cible(e.clientX, e.clientY);
       elPlaces.forEach((d, k) => d.classList.toggle("survol", !!c && c.place === k));
+      // Repère d'insertion dans le bac.
+      const v = c && c.voisine;
+      elBac.querySelectorAll(".pl-piece").forEach((el) => {
+        el.classList.toggle("avant", !!v && v.el === el && !v.apres);
+        el.classList.toggle("apres", !!v && v.el === el && v.apres);
+      });
     }
     function finGeste(e) {
       window.removeEventListener("pointermove", surMouvement);
@@ -204,7 +235,7 @@
         elPlaces.forEach((d) => d.classList.remove("survol"));
         const c = cible(e.clientX, e.clientY);
         if (c && c.place !== undefined) poser(gst.i, c.place);
-        else if (c && c.bac) auBac(gst.i);
+        else if (c && c.bac) auBac(gst.i, c.voisine);
         else majTout();
         return;
       }
