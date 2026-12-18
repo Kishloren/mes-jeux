@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const VERSION_APP = "41"; // à incrémenter avec VERSION dans sw.js
+  const VERSION_APP = "42"; // à incrémenter avec VERSION dans sw.js
 
   const Store = {
     get(cle, defaut) {
@@ -118,6 +118,7 @@
       ["mots-cases", "Mots casés", "mk", grille(["# M O T", "L A C #", "# I # A", "A L L O"])],
       ["alphamot", "Alphamot", "am", `<span class="t-mini t-am2" style="--n:3"><i class="d">AEIST<br>T ↴</i><i>A</i><i>T</i><i>T</i><i>I</i><i class="d">**→</i><i>S</i><i></i><i>E</i></span>`],
       ["puzzlettres", "Puzzlettres", "pl", `<span class="t-pl2">${["TAS|O#R|LIT", "ERE|#UN|ANE"].map((p) => `<span class="t-mini" style="--n:3">${p.split("|").join("").split("").map((l) => (l === "#" ? '<i class="n"></i>' : `<i>${l}</i>`)).join("")}</span>`).join("")}</span>`],
+      ["reussites", "Réussites", "rs", window.Reussites.tuile()],
       ["sudoku", "Sudoku", "sdk", grille(["5 3 .", "6 . 1", ". 9 8"], "t-sdk2", true)],
       ["puzzle", "Puzzle", "pz", `<span class="t-mini t-pieces">${pieces}</span>`],
     ];
@@ -180,6 +181,19 @@
     vider();
     document.title = "Sudoku";
     nettoyage = window.Sudoku.ouvrir(app, n);
+  }
+
+  // ---------- Réussites (jeux de cartes, donnes fabriquées par l'appli) ----------
+  function ecranAccueilReussites() {
+    vider();
+    document.title = "Réussites";
+    window.Reussites.accueil(app);
+  }
+  function ecranJeuReussite(jeu) {
+    if (!window.Reussites.JEUX[jeu]) { location.hash = "#/reussites"; return; }
+    vider();
+    document.title = window.Reussites.JEUX[jeu].nom;
+    nettoyage = window.Reussites.ouvrir(app, jeu);
   }
 
   // ---------- Paramètres ----------
@@ -907,6 +921,8 @@
     else if (ecran === "puzzle-ajouter") ecranAjoutPZ();
     else if (ecran === "ajouter-photo") ecranAjoutPhoto(a || "");
     else if (ecran === "parametres") ecranParametres();
+    else if (ecran === "reussites" && a) ecranJeuReussite(a);
+    else if (ecran === "reussites") ecranAccueilReussites();
     else if (ecran === "sudoku" && a) ecranJeuSudoku(a);
     else if (ecran === "sudoku") ecranAccueilSudoku();
     else ecranPortail();
