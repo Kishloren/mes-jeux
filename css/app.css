@@ -836,9 +836,8 @@ button { font: inherit; color: inherit; }
   background: radial-gradient(ellipse at 50% 25%, #2f9e55, #17592f 78%); user-select: none; -webkit-user-select: none; }
 .rs .barre { padding: 4px 10px; gap: 8px; }
 .rs .barre h1 small { font-size: 15px; font-weight: 400; opacity: 0.85; margin-left: 6px; }
-.rs .barre .btn:disabled { opacity: 0.45; }
-.rs .barre .btn[hidden] { display: none; }
-.rs-table { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.rs-table {
+  isolation: isolate; /* les cartes (z-index élevés) restent sous les fenêtres et le tutoriel */ position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .rs-carte {
   position: absolute; left: 0; top: 0; width: var(--w); height: var(--h); border-radius: calc(var(--w) * 0.08);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); transition: transform 0.2s ease; will-change: transform; cursor: pointer; touch-action: none;
@@ -859,7 +858,128 @@ button { font: inherit; color: inherit; }
 .rs-place.rs-talon { cursor: pointer; border-style: solid; }
 .rs-place.rs-colonne { border-color: rgba(255, 255, 255, 0.18); background: none; }
 @media (max-width: 600px) {
-  .rs .barre h1 { font-size: 17px; margin: 0 2px; }
-  .rs .barre h1 small, .rs .rs-long { display: none; }
-  .rs .barre .btn { padding: 0 8px; font-size: 15px; }
+  .rs .barre h1 small { display: none; }
 }
+
+/* ---------- Barre commune des jeux ----------
+   ← Retour · titre · boutons du jeu · ↶ Annuler · Aide/Partie · ? Comment jouer.
+   .compacte (posée par ajusterBarres quand tout ne tient pas) : symboles seuls. */
+/* Toujours au-dessus du jeu : une grille trop haute pour un petit écran ne la recouvre pas. */
+.barre-jeu { position: relative; z-index: 6; }
+.barre-jeu h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.barre-jeu.mesure h1 { flex-shrink: 0; overflow: visible; }
+.barre-jeu .btn { flex: none; }
+.barre-jeu .btn:disabled { opacity: 0.45; cursor: default; background: #fff; }
+.barre-jeu .btn[hidden] { display: none; }
+.barre-jeu.compacte .long { display: none; }
+.barre-jeu.compacte { gap: 8px; padding-left: 8px; padding-right: 8px; }
+.barre-jeu.compacte .btn { padding: 0 11px; }
+.barre-jeu .court { display: none; }
+.barre-jeu.serree { gap: 5px; padding-left: 6px; padding-right: 6px; }
+.barre-jeu.serree h1 { display: none; }
+.barre-jeu.serree .btn { padding: 0 7px; font-size: 15px; }
+.barre-jeu.serree .btn-tuto b { width: 23px; height: 23px; font-size: 16px; }
+.barre-jeu.minimale .long2 { display: none; }
+.barre-jeu.minimale { gap: 4px; padding-left: 4px; padding-right: 4px; }
+.barre-jeu.minimale .btn { padding: 0 6px; }
+.barre-jeu.minimale .facultatif { display: none; }
+.barre-jeu.minimale .court { display: inline; font-size: 1.15em; }
+.btn-retour, .btn-annuler { font-size: 20px; }
+.btn-tuto b {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--bleu); color: #fff; font-size: 18px; line-height: 1;
+}
+@media (max-width: 600px) {
+  .barre-jeu h1 { font-size: 17px; margin: 0 2px; }
+  .barre-jeu .btn { padding: 0 9px; font-size: 16px; }
+}
+
+/* ---------- Tutoriels ----------
+   Pour un public âgé : gros texte, une idée par page, de gros boutons en bas. */
+.tuto-fond {
+  position: fixed; inset: 0; z-index: 45;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(17, 24, 39, 0.55); padding: 16px;
+}
+.tuto {
+  display: flex; flex-direction: column;
+  width: 100%; max-width: 760px; height: 100%; max-height: 980px;
+  background: #fff; border-radius: 22px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+.tuto-tete {
+  display: flex; align-items: center; gap: 12px; flex: none;
+  padding: 10px 12px 10px 22px; background: var(--bleu); color: #fff;
+}
+.tuto-jeu { font-size: 24px; font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tuto-page { font-size: 18px; opacity: 0.9; white-space: nowrap; }
+.tuto-fermer { min-height: 46px; padding: 0 14px; border-color: #fff; font-size: 19px; }
+.tuto-corps {
+  --tuto-f: 1;
+  flex: 1 1 0; min-height: 0; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 18px 28px 6px; text-align: center;
+}
+/* L'image prend la place libre (jusqu'à 420 px) ; le reste se partage autour, l'image et son
+   texte restent ensemble au milieu. */
+.tuto-image {
+  flex: 1 1 0; min-height: 110px; max-height: 420px; width: 100%;
+  display: flex; align-items: center; justify-content: center;
+}
+.tuto-svg { width: 100%; height: 100%; }
+.tuto-titre { flex: none; margin: 14px 0 8px; font-size: calc(32px * var(--tuto-f)); color: var(--bleu-fonce); }
+.tuto-texte { flex: none; max-width: 620px; font-size: calc(25px * var(--tuto-f)); line-height: 1.38; }
+.tuto-texte p { margin: 0 0 0.45em; }
+.tuto-texte b { color: var(--bleu-fonce); }
+.tuto-points { display: flex; justify-content: center; gap: 10px; padding: 6px 0 2px; flex: none; }
+.tuto-points i { width: 13px; height: 13px; border-radius: 50%; background: var(--bleu-clair); }
+.tuto-points i.ici { background: var(--bleu); }
+.tuto-pied { display: flex; justify-content: space-between; gap: 16px; padding: 12px 18px 18px; flex: none; }
+.tuto-pied .btn { min-height: 64px; font-size: 23px; padding: 0 24px; border-radius: 14px; }
+.tuto-suiv { flex: 1; max-width: 360px; margin-left: auto; }
+/* Bouton de l'appli cité dans un tutoriel, et barre du haut en miniature. */
+.tuto-b {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-height: 1.75em; padding: 0 0.55em; margin: 0 0.1em;
+  border: 2px solid var(--bleu); border-radius: 10px; background: #fff;
+  color: var(--bleu-fonce); font-weight: 700; font-size: 0.9em; white-space: nowrap; vertical-align: middle;
+}
+.tuto-b small { font-size: 0.7em; }
+.tuto-barre {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px;
+  width: 100%; max-width: 640px; padding: 12px; border-radius: 14px; background: var(--bleu);
+  font-size: 19px;
+}
+.tuto-barre .tuto-b { border-color: #fff; }
+.tuto-barre .tuto-b.entoure { outline: 5px solid #e8590c; outline-offset: 3px; }
+.tuto-legende { list-style: none; margin: 0; padding: 0; text-align: left; }
+.tuto-legende li { display: flex; align-items: baseline; gap: 12px; margin: 0 0 0.5em; }
+.tuto-legende .tuto-b { flex: none; min-width: 4.2em; }
+.tuto-toucher circle:first-child { animation: tuto-onde 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes tuto-onde { 0% { transform: scale(0.7); opacity: 1; } 100% { transform: scale(1.25); opacity: 0.35; } }
+@media (max-width: 600px) {
+  .tuto-fond { padding: 0; }
+  .tuto { border-radius: 0; max-height: none; }
+  .tuto-jeu { font-size: 20px; }
+  .tuto-page { font-size: 16px; }
+  .tuto-corps { padding: 12px 16px 4px; }
+  .tuto-titre { font-size: calc(25px * var(--tuto-f)); margin: 10px 0 6px; }
+  .tuto-texte { font-size: calc(21px * var(--tuto-f)); }
+  .tuto-pied { padding: 10px 12px 14px; gap: 10px; }
+  .tuto-pied .btn { min-height: 58px; font-size: 20px; padding: 0 14px; }
+  .tuto-barre { font-size: 16px; gap: 6px; padding: 10px; }
+}
+/* Très petit téléphone : le numéro de page cède la place au nom du jeu (les points restent). */
+@media (max-width: 400px) {
+  .tuto-page { display: none; }
+  .tuto-fermer .long { display: none; }
+  .tuto-fermer { min-width: 46px; font-size: 22px; }
+  .tuto-pied .btn { font-size: 18px; padding: 0 10px; }
+}
+@media (max-height: 820px) and (min-width: 601px) {
+  .tuto-image { max-height: 300px; }
+  .tuto-titre { margin: 8px 0 6px; }
+}
+.barre-jeu.serree .pz-btn-partie small { display: none; }
+.barre-jeu.serree .pz-btn-partie b { font-size: 15px; }

@@ -109,6 +109,9 @@
     let zoom = UI.Store.get("cc-zoom", 1);
     let numeros = UI.Store.get("cc-numeros", true); // numéros des cases visibles ?
     let victoireAffichee = st.fini;
+    // Après « Annuler », on retrouve la case choisie.
+    const vue = UI.Historique.reprise() && UI.Historique.reprise().vue;
+    UI.Historique.suivre(cleStock(g), { vue: () => ({ sel: { ...sel } }) });
 
     const motDePos = []; // index du mot de la citation pour chaque position
     mots.forEach((m, mi) => m.forEach((c) => { motDePos[c.pos] = mi; }));
@@ -116,15 +119,12 @@
     // ---------- Construction du DOM ----------
     racine.innerHTML = `
       <div class="cc">
-        <header class="barre">
-          <a class="btn btn-retour" href="${base}">← Retour</a>
-          <h1>${UI.echap(g.nom)}</h1>
-          <span class="espace"></span>
-          <button class="btn" data-act="verifier">Vérifier</button>
-          <button class="btn" data-act="aide">Aide</button>
-          <button class="btn btn-num" data-act="numeros">N°</button>
+        ${UI.barre({
+          retour: base, titre: UI.echap(g.nom), menu: ["aide", "Aide"], tuto: "chasse-croise",
+          actions: `<button class="btn btn-num" data-act="numeros">N°</button>
           <button class="btn btn-zoom" data-act="zoom" aria-label="Taille du texte">A<small>A</small></button>
-        </header>
+          <button class="btn" data-act="verifier" aria-label="Vérifier"><span class="court">✓</span><span class="long2">Vérifier</span></button>`,
+        })}
         <div class="cc-corps">
           <div class="cc-acro">
             <div class="acro-titre">Auteur<br>et titre</div>
@@ -517,13 +517,12 @@
       const d = g.defs[p.d];
       UI.modal({
         titre: "Aide",
-        html: `<p>${UI.echap(g.consigne)}</p>
-          <p>Chaque lettre trouvée dans une définition se reporte automatiquement dans la citation, et inversement.
-          Touchez une case pour la choisir, puis une lettre du clavier.</p>`,
+        html: g.consigne ? `<p>${UI.echap(g.consigne)}</p>` : "",
         boutons: [
           { label: "Montrer la lettre choisie", action: () => reveler([sel.pos]) },
           { label: `Montrer le mot ${d[0]} (« ${d[1]} »)`, action: () => reveler(d[3]) },
           { label: "Effacer toute la grille", classe: "btn-danger", action: demanderRecommencer },
+          { label: "Comment jouer ?", action: () => window.Tutoriel.ouvrir("chasse-croise") },
           { label: "Fermer", classe: "btn-principal" },
         ],
       });
@@ -578,7 +577,7 @@
     appliquerNumeros();
 
     function surTouche(e) {
-      if (document.querySelector(".modal-fond")) return;
+      if (document.querySelector(".modal-fond, .tuto-fond")) return;
       if (e.ctrlKey || e.altKey || e.metaKey) return;
       const k = e.key;
       if (/^[a-zA-Z]$/.test(k)) { toucheClavier(k.toUpperCase()); e.preventDefault(); }
@@ -599,7 +598,8 @@
     miseEnPage();
     for (let pos = 1; pos <= N; pos++) majCase(pos);
     const premier = g.defs.map((d) => d[3]).flat().find((q) => !saisie[q]) || g.defs[0][3][0];
-    selectionner(premier, "def", false);
+    if (vue && vue.sel && vue.sel.pos >= 1 && vue.sel.pos <= N) selectionner(vue.sel.pos, vue.sel.ctx, false);
+    else selectionner(premier, "def", false);
 
     return function nettoyer() {
       document.removeEventListener("keydown", surTouche);

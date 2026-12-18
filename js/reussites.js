@@ -106,12 +106,6 @@
     },
     talonRecyclable: (st) => st.piles.defausse.length > 0,
     gagne: (st) => F.every((f) => st.piles[f].length === 13),
-    regles: `<p>Rangez les 52 cartes sur les quatre fondations (en haut à droite), par couleur, de l'as au roi.</p>
-      <p>Dans les colonnes, posez une carte sur une carte de rang immédiatement supérieur et de l'autre couleur
-      (rouge sur noire, noire sur rouge). Une suite bien ordonnée se déplace d'un bloc. Seul un roi
-      (ou une suite qui commence par un roi) peut occuper une colonne vide.</p>
-      <p>Touchez le talon (en haut à gauche) pour retourner des cartes ; quand il est vide, touchez-le
-      pour reprendre la défausse.</p>`,
   };
 
   // FreeCell : quatre cellules libres ; on déplace autant de cartes à la fois que les cellules et
@@ -158,12 +152,6 @@
     destinations: [...F, ...T8, ...C4],
     sourcesFondation: [...C4, ...T8],
     gagne: (st) => F.every((f) => st.piles[f].length === 13),
-    regles: `<p>Rangez les 52 cartes sur les quatre fondations (en haut à droite), par couleur, de l'as au roi.</p>
-      <p>Dans les colonnes, posez une carte sur une carte de rang immédiatement supérieur et de l'autre couleur.
-      Chacune des quatre cellules (en haut à gauche) accueille une carte, n'importe laquelle ; une colonne vide
-      aussi.</p>
-      <p>Les suites ordonnées se déplacent d'un bloc, d'autant plus longues qu'il reste de cellules et de colonnes
-      vides. Les donnes portent le numéro de celles de Windows.</p>`,
   };
 
   // Spider : 104 cartes (deux jeux), suites complètes du roi à l'as retirées d'elles-mêmes.
@@ -214,11 +202,6 @@
       return true;
     },
     gagne: (st) => st.piles.fini.length === 104,
-    regles: `<p>Formez huit suites complètes, du roi à l'as dans la même couleur : chacune quitte le jeu d'elle-même.</p>
-      <p>Une carte se pose sur une carte de rang immédiatement supérieur, quelle que soit sa couleur ; mais seules
-      les suites de même couleur se déplacent d'un bloc. N'importe quelle carte peut occuper une colonne vide.</p>
-      <p>Touchez le talon (en haut à droite) pour distribuer une carte sur chaque colonne ; aucune colonne ne doit
-      être vide. Le menu Partie propose 1, 2 ou 4 couleurs.</p>`,
   };
 
   // Pyramide : 28 cartes en pyramide ; on retire les paires qui font 13 (valet 11, dame 12, roi 13 seul).
@@ -285,11 +268,6 @@
       return !libres.some((r, i) => libres.some((q, j) => i !== j && r + q === 13));
     },
     gagne: (st) => PYR.every((n) => !st.piles[n].length),
-    regles: `<p>Démontez la pyramide : retirez les cartes deux par deux quand leurs valeurs font 13 (as 1, valet 11,
-      dame 12). Un roi vaut 13 : il part seul.</p>
-      <p>Seules les cartes que rien ne recouvre peuvent être prises, ainsi que la carte du dessus de la défausse.
-      Touchez une carte, puis celle qui complète 13.</p>
-      <p>Touchez le talon pour retourner une carte ; il peut être repris deux fois.</p>`,
   };
 
   const JEUX = { klondike: KLONDIKE, freecell: FREECELL, spider: SPIDER, pyramide: PYRAMIDE };
@@ -338,14 +316,10 @@
 
     racine.innerHTML = `
       <div class="rs rs-${jeu}">
-        <header class="barre">
-          <a class="btn btn-retour" href="#/reussites" aria-label="Retour aux réussites">←<span class="rs-long"> Réussites</span></a>
-          <h1>${D.nom} <small class="rs-info"></small></h1>
-          <span class="espace"></span>
-          <button class="btn" data-act="ranger" hidden>Ranger</button>
-          <button class="btn" data-act="annuler" aria-label="Annuler le dernier coup">↶<span class="rs-long"> Annuler</span></button>
-          <button class="btn" data-act="menu">Partie</button>
-        </header>
+        ${UI.barre({
+          retour: "#/reussites", titre: `${D.nom} <small class="rs-info"></small>`, annuler: "jeu", menu: ["menu", "Partie"], tuto: jeu,
+          actions: '<button class="btn" data-act="ranger" hidden>Ranger</button>',
+        })}
         <div class="rs-table"></div>
       </div>`;
     const elRS = racine.querySelector(".rs");
@@ -586,7 +560,7 @@
         }));
       } else boutons.push({ label: "Nouvelle donne", classe: "btn-principal", action: () => nouvelle() });
       boutons.push({ label: "Rejouer cette donne depuis le début", action: () => nouvelle(st.options, st.graine || st.numero) });
-      boutons.push({ label: "Règles du jeu", action: () => UI.modal({ titre: D.nom, html: D.regles }) });
+      boutons.push({ label: "Comment jouer ?", action: () => window.Tutoriel.ouvrir(jeu) });
       boutons.push({ label: "Fermer" });
       UI.modal({
         titre: D.nom,

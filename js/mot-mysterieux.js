@@ -120,18 +120,14 @@
       const motForme = () => place.map((k) => (k === null ? " " : lettreDe(k))).join("");
       const resolu = () => tousTrouves() && motForme() === g.mystere;
       const sauver = () => UI.Store.set(cle(g), { t: [...trouves], c: chemins, p: place, f: resolu() });
+      UI.Historique.suivre(cle(g));
       // Ordre d'affichage de la liste : alphabétique.
       const ordre = MOTS.map((m, i) => i).sort((a, b) => MOTS[a].mot.localeCompare(MOTS[b].mot, "fr"));
       const couleur = (i) => COULEURS[i % COULEURS.length];
 
       racine.innerHTML = `
         <div class="mm${ZZ ? " zz" : ""}">
-          <header class="barre">
-            <a class="btn btn-retour" href="${base}">← Retour</a>
-            <h1>${UI.echap(g.nom)}</h1>
-            <span class="espace"></span>
-            <button class="btn" data-act="aide">Aide</button>
-          </header>
+          ${UI.barre({ retour: base, titre: UI.echap(g.nom), menu: ["aide", "Aide"], tuto: ZZ ? "mots-zigzag" : "mot-mysterieux" })}
           <div class="mm-zone">
             <div class="mm-plateau">
               <svg class="mm-traits" aria-hidden="true" preserveAspectRatio="none"></svg>

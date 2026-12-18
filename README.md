@@ -22,6 +22,28 @@ Cible prioritaire : les tablettes, en mode portrait.
   et restent sur l'appareil. Un pack personnel n'est jamais effacé : il est archivé (masqué). Les couvertures des packs suivent le § 4 de l'API (`js/couverture.js`),
   avec la police DejaVu Serif Bold (licence libre, `fonts/LICENSE-DejaVu.txt`).
 
+## Règles communes à tous les jeux (public âgé)
+
+Tout jeu, existant ou à venir, suit ces trois règles :
+
+- **Barre commune** : `UI.barre({ retour, titre, actions, annuler, menu, tuto })` ([js/app.js](js/app.js)).
+  Toujours dans cet ordre : `← Retour`, titre, boutons propres au jeu (Vérifier…), `↶ Annuler`,
+  menu du jeu (`Aide` ou `Partie`), `? Comment jouer`. Quand la place manque, la barre se resserre
+  par étapes (libellés courts, puis sans titre, puis « ✓ » pour Vérifier ; classe `facultatif` :
+  bouton qui s'efface en dernier recours parce qu'un autre fait la même chose).
+- **Annuler commun** : le jeu appelle `UI.Historique.suivre(cléDeSaPartie, { vue })` en s'ouvrant ;
+  chaque `UI.Store.set` de cette clé devient un geste annulable. Annuler remet l'état précédent et
+  rouvre l'écran ; `UI.Historique.reprise().vue` rend la case choisie. Une partie gagnée (`f` ou
+  `fini` à vrai) ne s'annule pas ; `UI.Historique.oublier()` après une nouvelle partie. Un jeu qui
+  gère son propre historique (Réussites) passe `annuler: "jeu"`.
+- **Tutoriel** : `Tutoriel.ajouter("<id>", { titre, pages })` dans [js/tutoriels.js](js/tutoriels.js)
+  (composant : [js/tutoriel.js](js/tutoriel.js)). Une idée par page : une image (outils
+  `Tutoriel.dessin` : cartes, grilles, flèches, repère « touchez ici », barre en miniature), un titre,
+  deux ou trois phrases courtes en vouvoyant. Plusieurs pages simples plutôt qu'une page chargée.
+  Finir par « Vos boutons » puis « Les boutons du haut ». Il s'ouvre de lui-même la première fois
+  (`tutoriels-vus`), le bouton `?` le rouvre. Banc : `jeux-tablette/test/appli-tutoriels-visual.js`
+  (chaque page sans débordement, texte ≥ 22 px sur tablette, de 320 × 568 au paysage).
+
 ## Mise en ligne
 
 Incrémenter `VERSION` dans [sw.js](sw.js) et `VERSION_APP` dans [js/app.js](js/app.js), puis pousser sur GitHub.

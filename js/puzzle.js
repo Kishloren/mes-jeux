@@ -192,18 +192,21 @@
       const d = dimensions(s);
       return s.o.length === d.cols * d.lignes * d.P && s.rot.length === s.o.length;
     };
-    // On ne reprend qu'une partie réellement entamée ; sinon, nouveau tirage.
-    if (!(valide(st) && !st.fini && st.m > 0)) st = nouveau(reglages());
+    // On ne reprend qu'une partie réellement entamée ; sinon, nouveau tirage. Après « Annuler »,
+    // on reprend toujours l'état remis, même le tout premier.
+    const reprise = !!UI.Historique.reprise();
+    if (!(valide(st) && !st.fini && (st.m > 0 || reprise))) st = nouveau(reglages());
+    UI.Historique.suivre(cle(photo));
 
     racine.innerHTML = `
       <div class="pz">
-        <header class="barre pz-barre">
-          <a class="btn btn-retour" href="${base}">← Retour</a>
-          <span class="espace"></span>
-          <button class="btn pz-btn-partie" data-act="partie"></button>
+        ${UI.barre({
+          retour: base, classe: "pz-barre", tuto: "puzzle",
+          // « Mélanger » s'efface sur un très petit écran : le bouton du niveau fait de même (Commencer).
+          actions: `<button class="btn pz-btn-partie" data-act="partie"></button>
           <button class="btn" data-act="modele">Modèle</button>
-          <button class="btn" data-act="melanger">Mélanger</button>
-        </header>
+          <button class="btn facultatif" data-act="melanger">Mélanger</button>`,
+        })}
         <div class="pz-zone">
           <div class="pz-plateau"><svg class="pz-traits" preserveAspectRatio="none"></svg></div>
         </div>

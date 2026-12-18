@@ -76,18 +76,13 @@
     const { place } = st;               // place -> pièce
     const ou = () => new Map([...place].map(([k, i]) => [i, k])); // pièce -> place
     let choix = null;                    // pièce choisie (indice), au bac ou posée
+    UI.Historique.suivre(cle(g));
     const erreurs = new Set();           // places signalées fausses par « Vérifier »
     let victoireAffichee = st.fini;
 
     racine.innerHTML = `
       <div class="pl">
-        <header class="barre">
-          <a class="btn btn-retour" href="${base}">← Retour</a>
-          <h1>${UI.echap(g.nom)}</h1>
-          <span class="espace"></span>
-          <button class="btn" data-act="verifier">Vérifier</button>
-          <button class="btn" data-act="aide">Aide</button>
-        </header>
+        ${UI.barre({ retour: base, titre: UI.echap(g.nom), actions: '<button class="btn" data-act="verifier" aria-label="Vérifier"><span class="court">✓</span><span class="long2">Vérifier</span></button>', menu: ["aide", "Aide"], tuto: "puzzlettres" })}
         <div class="pl-zone"><div class="pl-plateau"></div></div>
         <div class="pl-bac"></div>
       </div>`;
@@ -285,9 +280,6 @@
     function aide() {
       UI.modal({
         titre: "Aide",
-        html: `<p>La grille de mots croisés a été découpée en pièces de 3 × 3 cases : remettez chaque pièce à sa place.
-          Une fois la grille reconstituée, toutes les lignes et toutes les colonnes se lisent en mots.</p>
-          <p>Faites glisser une pièce du bac vers sa place, ou touchez la pièce puis sa place. Une pièce posée se déplace de la même façon ; ramenez-la dans le bac pour la retirer.</p>`,
         boutons: [
           { label: "Poser une pièce", classe: "btn-principal", action: poserUnePiece },
           { label: "Effacer toute la grille", classe: "btn-danger", action: () => {
@@ -302,6 +294,7 @@
               ],
             });
           } },
+          { label: "Comment jouer ?", action: () => window.Tutoriel.ouvrir("puzzlettres") },
           { label: "Fermer" },
         ],
       });

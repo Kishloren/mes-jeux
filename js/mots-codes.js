@@ -80,16 +80,14 @@
     let sel = cases.findIndex((x) => x && !choix[x]);
     if (sel < 0) sel = cases.findIndex((x) => x);
     let victoireAffichee = st.fini;
+    // Après « Annuler », on retrouve la case choisie.
+    const vue = UI.Historique.reprise() && UI.Historique.reprise().vue;
+    if (vue && cases[vue.sel]) sel = vue.sel;
+    UI.Historique.suivre(cle(g), { vue: () => ({ sel }) });
 
     racine.innerHTML = `
       <div class="mc">
-        <header class="barre">
-          <a class="btn btn-retour" href="${base}">← Retour</a>
-          <h1>${UI.echap(g.nom)}</h1>
-          <span class="espace"></span>
-          <button class="btn" data-act="verifier">Vérifier</button>
-          <button class="btn" data-act="aide">Aide</button>
-        </header>
+        ${UI.barre({ retour: base, titre: UI.echap(g.nom), actions: '<button class="btn" data-act="verifier" aria-label="Vérifier"><span class="court">✓</span><span class="long2">Vérifier</span></button>', menu: ["aide", "Aide"], tuto: "mots-codes" })}
         <div class="mc-zone"><div class="mc-grille"></div></div>
         <div class="mc-table"></div>
         <div class="clavier"></div>
@@ -321,13 +319,9 @@
         } });
       }
       boutons.push({ label: "Effacer toute la grille", classe: "btn-danger", action: demanderRecommencer });
+      boutons.push({ label: "Comment jouer ?", action: () => window.Tutoriel.ouvrir("mots-codes") });
       boutons.push({ label: "Fermer", classe: "btn-principal" });
-      UI.modal({
-        titre: "Aide",
-        html: `<p>Chaque nombre remplace toujours la même lettre, et deux nombres différents ne cachent jamais la même lettre.</p>
-          <p>Touchez une case puis une lettre du clavier : elle s'inscrit dans toutes les cases qui portent ce nombre. Les lettres en vert sont données.</p>`,
-        boutons,
-      });
+      UI.modal({ titre: "Aide", boutons });
     }
 
     // ---------- Événements ----------
@@ -352,7 +346,7 @@
       else if (b.dataset.act === "aide") aide();
     });
     function surTouche(e) {
-      if (document.querySelector(".modal-fond") || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (document.querySelector(".modal-fond, .tuto-fond") || e.ctrlKey || e.altKey || e.metaKey) return;
       const k = e.key;
       if (/^[a-zA-Z]$/.test(k)) { ecrire(k.toUpperCase()); e.preventDefault(); }
       else if (k === "Backspace" || k === "Delete") { effacer(); e.preventDefault(); }

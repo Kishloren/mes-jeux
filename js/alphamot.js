@@ -85,16 +85,14 @@
     if (sel < 0) sel = sol.findIndex((ch) => ch !== "#");
     let sens = motsDe[sel].h !== undefined ? "h" : "v";
     let victoireAffichee = st.fini;
+    // Après « Annuler », on retrouve la case choisie.
+    const vue = UI.Historique.reprise() && UI.Historique.reprise().vue;
+    if (vue && sol[vue.sel] && sol[vue.sel] !== "#" && motsDe[vue.sel][vue.sens] !== undefined) { sel = vue.sel; sens = vue.sens; }
+    UI.Historique.suivre(cle(g), { vue: () => ({ sel, sens }) });
 
     racine.innerHTML = `
       <div class="am">
-        <header class="barre">
-          <a class="btn btn-retour" href="${base}">← Retour</a>
-          <h1>${UI.echap(g.nom)}</h1>
-          <span class="espace"></span>
-          <button class="btn" data-act="verifier">Vérifier</button>
-          <button class="btn" data-act="aide">Aide</button>
-        </header>
+        ${UI.barre({ retour: base, titre: UI.echap(g.nom), actions: '<button class="btn" data-act="verifier" aria-label="Vérifier"><span class="court">✓</span><span class="long2">Vérifier</span></button>', menu: ["aide", "Aide"], tuto: "alphamot" })}
         <div class="am-zone"><div class="am-grille"></div></div>
         <div class="am-def"></div>
         <div class="clavier"></div>
@@ -283,13 +281,9 @@
           ],
         });
       } });
+      boutons.push({ label: "Comment jouer ?", action: () => window.Tutoriel.ouvrir("alphamot") });
       boutons.push({ label: "Fermer" });
-      UI.modal({
-        titre: "Aide",
-        html: `<p>Chaque définition donne les lettres du mot rangées par ordre alphabétique : AEISTT pour ATTISE. « ** » désigne un mot de deux lettres.</p>
-          <p>Touchez une case ou une définition, puis tapez les lettres. Touchez à nouveau une case pour changer de sens.</p>`,
-        boutons,
-      });
+      UI.modal({ titre: "Aide", boutons });
     }
 
     // ---------- Événements ----------
@@ -329,7 +323,7 @@
       else if (b.dataset.act === "aide") aide();
     });
     function surTouche(e) {
-      if (document.querySelector(".modal-fond") || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (document.querySelector(".modal-fond, .tuto-fond") || e.ctrlKey || e.altKey || e.metaKey) return;
       if (/^[a-zA-Z]$/.test(e.key)) { ecrire(e.key.toUpperCase()); e.preventDefault(); }
       else if (e.key === "Backspace" || e.key === "Delete") { effacer(); e.preventDefault(); }
     }

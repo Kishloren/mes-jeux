@@ -238,16 +238,14 @@
     let modeNotes = false;
     const erreurs = new Set();
     let victoireAffichee = p.fini;
+    // Après « Annuler », on retrouve la case choisie.
+    const vue = UI.Historique.reprise() && UI.Historique.reprise().vue;
+    if (vue && vue.sel >= 0 && vue.sel < 81) sel = vue.sel;
+    UI.Historique.suivre(cle(n), { vue: () => ({ sel }) });
 
     racine.innerHTML = `
       <div class="sdk">
-        <header class="barre">
-          <a class="btn btn-retour" href="${base}">← Retour</a>
-          <h1>Sudoku — ${N.nom}</h1>
-          <span class="espace"></span>
-          <button class="btn" data-act="verifier">Vérifier</button>
-          <button class="btn" data-act="aide">Aide</button>
-        </header>
+        ${UI.barre({ retour: base, titre: `Sudoku — ${N.nom}`, actions: '<button class="btn" data-act="verifier" aria-label="Vérifier"><span class="court">✓</span><span class="long2">Vérifier</span></button>', menu: ["aide", "Aide"], tuto: "sudoku" })}
         <div class="sdk-zone"><div class="sdk-grille"></div></div>
         <div class="sdk-pave">
           <div class="sdk-chiffres">${Array.from({ length: 9 }, (_, i) => `<button class="sdk-ch" data-d="${i + 1}"><b>${i + 1}</b><small></small></button>`).join("")}</div>
@@ -359,6 +357,7 @@
         p.donnees = donnees; p.solution = solution; p.valeurs = valeurs; p.notes = notes;
         sel = donnees.findIndex((v) => !v);
         enregistrer();
+        UI.Historique.oublier(); // pas de retour à la grille abandonnée
         elGrille.classList.remove("prepa");
         majTout();
       }, 30);
@@ -391,13 +390,9 @@
           boutons: [{ label: "Non, continuer" }, { label: "Oui, nouvelle grille", classe: "btn-danger", action: nouvellePartie }],
         });
       } });
+      boutons.push({ label: "Comment jouer ?", action: () => window.Tutoriel.ouvrir("sudoku") });
       boutons.push({ label: "Fermer" });
-      UI.modal({
-        titre: "Aide",
-        html: `<p>Chaque ligne, chaque colonne et chaque carré de 3 × 3 doit contenir tous les chiffres de 1 à 9, une seule fois.</p>
-          <p>Touchez une case, puis un chiffre. Avec « Notes », les chiffres s'inscrivent en petit, comme au crayon. Un chiffre en double est signalé en rouge.</p>`,
-        boutons,
-      });
+      UI.modal({ titre: "Aide", boutons });
     }
 
     // ---------- Événements ----------
@@ -421,7 +416,7 @@
       else if (b.dataset.act === "aide") aide();
     });
     function surTouche(e) {
-      if (document.querySelector(".modal-fond")) return;
+      if (document.querySelector(".modal-fond, .tuto-fond")) return;
       if (/^[1-9]$/.test(e.key)) { jouer(+e.key); e.preventDefault(); }
       else if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") { effacer(); e.preventDefault(); }
     }

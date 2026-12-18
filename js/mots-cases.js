@@ -83,19 +83,14 @@
     const { place } = st; // emplacement -> mot
     const motPlace = () => new Map([...place].map(([e, m]) => [m, e])); // mot -> emplacement
     let choisi = null;      // mot de la liste choisi (indice)
+    UI.Historique.suivre(cle(g));
     let selEmpl = null;     // emplacement d'un mot placé, sélectionné pour le retirer
     const erreurs = new Set();
     let victoireAffichee = st.fini;
 
     racine.innerHTML = `
       <div class="mk">
-        <header class="barre">
-          <a class="btn btn-retour" href="${base}">← Retour</a>
-          <h1>${UI.echap(g.nom)}</h1>
-          <span class="espace"></span>
-          <button class="btn" data-act="verifier">Vérifier</button>
-          <button class="btn" data-act="aide">Aide</button>
-        </header>
+        ${UI.barre({ retour: base, titre: UI.echap(g.nom), actions: '<button class="btn" data-act="verifier" aria-label="Vérifier"><span class="court">✓</span><span class="long2">Vérifier</span></button>', menu: ["aide", "Aide"], tuto: "mots-cases" })}
         <div class="mk-zone"><div class="mk-grille"></div></div>
         <div class="mk-info"></div>
         <div class="mk-mots"></div>
@@ -312,13 +307,9 @@
           ],
         });
       } });
+      boutons.push({ label: "Comment jouer ?", action: () => window.Tutoriel.ouvrir("mots-cases") });
       boutons.push({ label: "Fermer" });
-      UI.modal({
-        titre: "Aide",
-        html: `<p>Il faut placer chaque mot de la liste dans la grille. Le mot en vert est donné : commencez par les mots qui le croisent.</p>
-          <p>Touchez un mot de la liste, puis une case de son emplacement. Touchez un mot déjà casé pour le retirer.</p>`,
-        boutons,
-      });
+      UI.modal({ titre: "Aide", boutons });
     }
 
     racine.querySelector(".mk .barre").addEventListener("click", (e) => {

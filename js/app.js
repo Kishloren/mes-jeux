@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const VERSION_APP = "42"; // à incrémenter avec VERSION dans sw.js
+  const VERSION_APP = "43"; // à incrémenter avec VERSION dans sw.js
 
   const Store = {
     get(cle, defaut) {
@@ -14,9 +14,11 @@
       }
     },
     set(cle, valeur) {
+      const json = JSON.stringify(valeur);
       try {
-        localStorage.setItem(cle, JSON.stringify(valeur));
+        localStorage.setItem(cle, json);
       } catch (e) { /* stockage indisponible : on continue sans sauvegarde */ }
+      Historique.noter(cle, json);
     },
     del(cle) {
       try { localStorage.removeItem(cle); } catch (e) { /* rien */ }
@@ -75,15 +77,107 @@
     ? ["ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ"]
     : ["AZERTYUIOP", "QSDFGHJKLM", "WXCVBN"]);
 
-  window.UI = { Store, toast, modal, echap, parametres, clavier };
+  // ---------- Annuler, commun aux jeux ----------
+  // Chaque jeu enregistre sa partie par Store.set(cle, état). Le jeu en cours désigne sa clé
+  // (suivre) ; on garde alors ses états successifs, et « ↶ Annuler » remet le précédent puis
+  // rouvre l'écran (le jeu relit sa partie comme à l'arrivée). « vue » : ce que le jeu veut
+  // retrouver après coup (la case choisie), noté avec chaque état.
+  // Une partie gagnée ne s'annule pas : la pile est vidée dès qu'un état porte f ou fini.
+  const Historique = (() => {
+    let cle = null, pile = [], dernier = null, vueDernier = null, vueFn = null, calme = false, reprise = null;
+    const maj = () => document.querySelectorAll("[data-annuler-geste]").forEach((b) => { b.disabled = !pile.length; });
+    function suivre(c, opts) {
+      let actuel = null;
+      try { actuel = localStorage.getItem(c); } catch (e) { /* rien */ }
+      if (c !== cle || actuel !== dernier) { cle = c; pile = []; vueDernier = null; }
+      dernier = actuel;
+      vueFn = (opts && opts.vue) || null;
+      // Ce que le jeu enregistre en s'ouvrant (état remis en forme) n'est pas un geste du joueur.
+      calme = true;
+      setTimeout(() => { calme = false; maj(); }, 0);
+    }
+    function noter(c, json) {
+      if (c !== cle || json === dernier) return;
+      // etat null : la partie n'était pas encore enregistrée (on l'effacera en annulant).
+      if (!calme) { pile.push({ etat: dernier, vue: vueDernier }); if (pile.length > 200) pile.shift(); }
+      dernier = json;
+      vueDernier = vueFn ? vueFn() : null;
+      try { const v = JSON.parse(json); if (v && (v.f === true || v.fini === true)) pile = []; } catch (e) { /* rien */ }
+      maj();
+    }
+    function annuler() {
+      if (!pile.length) return;
+      const { etat, vue } = pile.pop();
+      try { if (etat == null) localStorage.removeItem(cle); else localStorage.setItem(cle, etat); } catch (e) { /* rien */ }
+      dernier = etat; vueDernier = vue;
+      reprise = { vue };
+      try { route(); } finally { reprise = null; }
+    }
+    // Nouvelle partie : on ne revient pas à la précédente.
+    function oublier() { pile = []; maj(); }
+    return { suivre, noter, annuler, oublier, reprise: () => reprise, possible: () => pile.length > 0 };
+  })();
+
+  // ---------- Barre commune des jeux ----------
+  // De gauche à droite, toujours dans cet ordre : ← Retour, titre, boutons propres au jeu,
+  // ↶ Annuler, menu du jeu (Aide ou Partie), « ? Comment jouer ». Les libellés longs (.long)
+  // disparaissent quand la place manque (ajusterBarres), les symboles restent.
+  //   retour : adresse ; titre : HTML ; actions : HTML des boutons propres au jeu ;
+  //   annuler : true (Annuler commun), "jeu" (le jeu gère data-act="annuler"), false (aucun) ;
+  //   menu : [act, libellé] ; tuto : identifiant du tutoriel.
+  function barre({ retour, titre = "", actions = "", annuler = true, menu = null, tuto, classe = "" }) {
+    const btnAnnuler = annuler
+      ? `<button class="btn btn-annuler" ${annuler === "jeu" ? 'data-act="annuler"' : "data-annuler-geste"} aria-label="Annuler le dernier geste" disabled>↶<span class="long"> Annuler</span></button>`
+      : "";
+    return `<header class="barre barre-jeu ${classe}">
+          <a class="btn btn-retour" href="${retour}" aria-label="Retour">←<span class="long"> Retour</span></a>
+          ${titre ? `<h1>${titre}</h1>` : ""}
+          <span class="espace"></span>
+          ${actions}
+          ${btnAnnuler}
+          ${menu ? `<button class="btn" data-act="${menu[0]}">${menu[1]}</button>` : ""}
+          <button class="btn btn-tuto" data-tuto="${tuto}" aria-label="Comment jouer"><b>?</b><span class="long"> Comment jouer</span></button>
+        </header>`;
+  }
+  // Libellés longs seulement si toute la barre tient (titre entier compris). Sinon, par étapes :
+  // symboles seuls (compacte), puis sans titre et boutons resserrés (serree), puis « ✓ » pour
+  // Vérifier (minimale) — ces deux dernières pour les téléphones.
+  const NIVEAUX_BARRE = ["compacte", "serree", "minimale"];
+  function ajusterBarres() {
+    document.querySelectorAll(".barre-jeu").forEach((b) => {
+      b.classList.remove(...NIVEAUX_BARRE);
+      b.classList.add("mesure");
+      const deborde = () => b.scrollWidth > b.clientWidth + 1;
+      for (const n of NIVEAUX_BARRE) { if (!deborde()) break; b.classList.add(n); }
+      b.classList.remove("mesure");
+    });
+  }
+  let ajusteTimer = null;
+  window.addEventListener("resize", () => { clearTimeout(ajusteTimer); ajusteTimer = setTimeout(ajusterBarres, 100); });
+
+  window.UI = { Store, toast, modal, echap, parametres, clavier, Historique, barre, ajusterBarres };
+
+  // Boutons communs de la barre : Annuler et Comment jouer.
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-annuler-geste]");
+    if (a) { if (!a.disabled) Historique.annuler(); return; }
+    const t = e.target.closest("[data-tuto]");
+    if (t && window.Tutoriel) window.Tutoriel.ouvrir(t.dataset.tuto);
+  });
 
   // ---------- Écrans ----------
   const app = document.getElementById("app");
   let nettoyage = null;
 
+  // Arrivée sur l'écran d'un jeu : barre à la bonne taille, tutoriel la toute première fois.
+  function entree(tuto) {
+    ajusterBarres();
+    if (!Historique.reprise()) window.Tutoriel.premiereFois(tuto);
+  }
+
   function vider() {
     if (nettoyage) { nettoyage(); nettoyage = null; }
-    document.querySelectorAll(".modal-fond").forEach((m) => m.remove());
+    document.querySelectorAll(".modal-fond, .tuto-fond").forEach((m) => m.remove());
     document.getElementById("toast").classList.remove("visible");
     app.innerHTML = "";
   }
@@ -181,6 +275,7 @@
     vider();
     document.title = "Sudoku";
     nettoyage = window.Sudoku.ouvrir(app, n);
+    entree("sudoku");
   }
 
   // ---------- Réussites (jeux de cartes, donnes fabriquées par l'appli) ----------
@@ -194,6 +289,7 @@
     vider();
     document.title = window.Reussites.JEUX[jeu].nom;
     nettoyage = window.Reussites.ouvrir(app, jeu);
+    entree(jeu);
   }
 
   // ---------- Paramètres ----------
@@ -501,6 +597,7 @@
     vider();
     document.title = J.nom + " — " + g.nom;
     nettoyage = J.module().ouvrir(app, g, lienJeu(type, idPack));
+    entree(type);
   }
 
   function ecranAjoutJeu(type) {
@@ -796,6 +893,7 @@
     vider();
     document.title = "Puzzle";
     nettoyage = window.Puzzle.ouvrir(app, p, pk.photos, lienPack(idPack));
+    entree("puzzle");
   }
 
   // ---------- Bibliothèque ----------
