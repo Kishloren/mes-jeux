@@ -339,11 +339,12 @@
     });
 
     // ---------- Taille : le bac garde la place de toutes les pièces, le plateau prend le reste ----------
+    // Le bac a une hauteur fixe (celle de toutes les pièces) : quand il se vide, la grille ne bouge pas.
     const ECART = 3, ECART_BAC = 10;
     function dimensionner() {
       const L = elPL.clientWidth - 16;
       const H = elPL.clientHeight - elBarre.offsetHeight - 16;
-      let s = 12, t = 12;
+      let s = 12, t = 12, hb = 0;
       for (let c = 64; c >= 12; c--) {
         const b = Math.max(14, Math.round(c * 0.62));
         const cotePiece = P * b + 4;
@@ -351,8 +352,10 @@
         const hBac = Math.ceil(N / parRang) * (cotePiece + ECART_BAC) + 12;
         const lPlateau = cols * (P * c + 4) + (cols - 1) * ECART + 8;
         const hPlateau = rangs * (P * c + 4) + (rangs - 1) * ECART + 8;
+        hb = hBac;
         if (lPlateau <= L && hPlateau + hBac <= H) { s = c; t = b; break; }
       }
+      elBac.style.height = hb + "px";
       elPL.style.setProperty("--pl", s + "px");
       elPL.style.setProperty("--plb", t + "px");
     }
