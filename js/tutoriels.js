@@ -522,6 +522,70 @@
     ],
   });
 
+  // Mahjong : tuiles dessinées avec les vraies images (img/mahjong/), épaisseur en dessous à droite.
+  const MJF = (f) => `img/mahjong/${f}.svg`;
+  function tuileMJ(x, y, w, f, opts = {}) {
+    const h = w * 4 / 3, e = w * 0.08, r = w * 0.13;
+    return `<g${opts.sombre ? ' opacity="0.95"' : ""}>`
+      + `<rect x="${x + e}" y="${y + e}" width="${w}" height="${h}" rx="${r}" fill="#b59f6e"/>`
+      + `<image href="${MJF("Front")}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"/>`
+      + `<image href="${MJF(f)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"/>`
+      + (opts.sombre ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#000" fill-opacity="0.32"/>` : "")
+      + (opts.sel ? `<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" rx="${r}" fill="#ffd43b" fill-opacity="0.18" stroke="#e8590c" stroke-width="6"/>` : "")
+      + "</g>";
+  }
+  const feutre = (w, h) => `<rect width="${w}" height="${h}" rx="18" fill="#1f6b45"/>`;
+  ajouter("mahjong", {
+    titre: "Mahjong",
+    pages: [
+      {
+        titre: "Le but du jeu",
+        image: scene(600, 260, feutre(600, 260)
+          + ["Man3", "Pin7", "Sou2", "Chun", "Man3"].map((f, i) => tuileMJ(71 + i * 92, 85, 90, f)).join("")
+          + ["Pin7", "Ton", "Sou2"].map((f, i) => tuileMJ(155 + i * 92, 65, 90, f)).join("")),
+        texte: "<p>Des tuiles sont empilées sur la table.</p><p>Retirez-les toutes, <b>deux par deux</b>, en formant des paires de tuiles identiques.</p>",
+      },
+      {
+        titre: "Former une paire",
+        image: scene(600, 240, feutre(600, 240)
+          + tuileMJ(110, 50, 96, "Pin5", { sel: true }) + toucher(158, 120)
+          + tuileMJ(394, 50, 96, "Pin5") + toucher(442, 120)
+          + fleche(225, 115, 375, 115, 0.25)),
+        texte: "<p>Touchez une tuile : elle s'entoure d'orange.</p><p>Touchez ensuite <b>la même tuile</b> ailleurs : les deux s'en vont.</p>",
+      },
+      {
+        titre: "Les tuiles libres",
+        image: scene(600, 250, feutre(600, 250)
+          + tuileMJ(40, 60, 80, "Sou7") + tuileMJ(120, 60, 80, "Nan", { sombre: true }) + tuileMJ(200, 60, 80, "Man9")
+          + tuileMJ(404, 84, 80, "Pin2", { sombre: true }) + tuileMJ(376, 50, 80, "Hatsu")
+          + texte(160, 215, "seules les deux du bout", 22, { couleur: "#ffffff" })
+          + texte(430, 215, "celle du dessus", 22, { couleur: "#ffffff" })),
+        texte: "<p>On ne prend qu'une tuile <b>libre</b> : rien posé dessus, et rien d'un côté, à gauche ou à droite.</p><p>Les tuiles bloquées sont plus sombres.</p>",
+      },
+      {
+        titre: "Les tuiles pareilles",
+        image: scene(600, 250, feutre(600, 250)
+          + tuileMJ(70, 40, 80, "Haku") + tuileMJ(160, 40, 80, "Haku")
+          + tuileMJ(360, 40, 80, "Sou1") + tuileMJ(450, 40, 80, "Sou1")
+          + texte(160, 218, "Dragon blanc", 22, { couleur: "#ffffff" })
+          + texte(450, 218, "1 bambou (l'oiseau)", 22, { couleur: "#ffffff" })),
+        texte: "<p>Seules deux tuiles <b>exactement pareilles</b> vont ensemble.</p><p>La tuile toute blanche est une vraie tuile : elle se joue aussi par paire.</p>",
+      },
+      {
+        titre: "Plus de paire ?",
+        image: scene(600, 230, feutre(600, 230)
+          + ["Man2", "Pei", "Sou4"].map((f, i) => tuileMJ(30 + i * 72, 50, 70, f, { sombre: i > 0 })).join("")
+          + fleche(262, 110, 338, 110, 0) + texte(300, 190, "mélanger", 22, { couleur: "#ffffff" })
+          + ["Pei", "Sou4", "Man2"].map((f, i) => tuileMJ(354 + i * 72, 50, 70, f, { sombre: i === 1 })).join("")),
+        texte: "<p>Chaque partie peut être gagnée.</p><p>Si plus aucune paire n'est possible, le jeu propose de <b>mélanger</b> les tuiles qui restent.</p>",
+      },
+      pageBoutons([R, A, "Aide", T], ["Aide"], [
+        ["Aide", "montre une paire, mélange les tuiles ou commence une nouvelle partie."],
+      ]),
+      pageHaut([R, A, "Aide", T], "revient au choix du motif. La partie est gardée."),
+    ],
+  });
+
   // Puzzle : un paysage découpé en 3 × 2 pièces ; ordre : place → pièce montrée.
   const PAYSAGE = `<rect width="300" height="200" fill="#8ecae6"/><circle cx="235" cy="50" r="28" fill="#ffd43b"/>
     <path d="M0 140Q80 90 160 130T300 120V200H0Z" fill="#52b788"/><path d="M0 170Q120 130 300 175V200H0Z" fill="#2d6a4f"/>

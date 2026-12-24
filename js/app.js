@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const VERSION_APP = "47"; // à incrémenter avec VERSION dans sw.js
+  const VERSION_APP = "48"; // à incrémenter avec VERSION dans sw.js
 
   const Store = {
     get(cle, defaut) {
@@ -148,8 +148,13 @@
       b.classList.remove(...NIVEAUX_BARRE);
       b.classList.add("mesure");
       const deborde = () => b.scrollWidth > b.clientWidth + 1;
-      for (const n of NIVEAUX_BARRE) { if (!deborde()) break; b.classList.add(n); }
+      let i = 0;
+      for (; i < NIVEAUX_BARRE.length; i++) { if (!deborde()) break; b.classList.add(NIVEAUX_BARRE[i]); }
       b.classList.remove("mesure");
+      // Titre rogné d'un rien (arrondi au pixel) : on passe aussi à l'étape suivante.
+      const h = b.querySelector("h1");
+      const rogne = () => h && h.offsetParent && h.scrollWidth > h.clientWidth;
+      for (; i < NIVEAUX_BARRE.length && rogne(); i++) b.classList.add(NIVEAUX_BARRE[i]);
     });
   }
   let ajusteTimer = null;
@@ -212,6 +217,7 @@
       ["alphamot", "Alphamot", "am", `<span class="t-mini t-am2" style="--n:3"><i class="d">AEIST<br>T ↴</i><i>A</i><i>T</i><i>T</i><i>I</i><i class="d">**→</i><i>S</i><i></i><i>E</i></span>`],
       ["puzzlettres", "Puzzlettres", "pl", `<span class="t-pl2">${["TAS|O#R|LIT", "ERE|#UN|ANE"].map((p) => `<span class="t-mini" style="--n:3">${p.split("|").join("").split("").map((l) => (l === "#" ? '<i class="n"></i>' : `<i>${l}</i>`)).join("")}</span>`).join("")}</span>`],
       ["reussites", "Réussites", "rs", window.Reussites.tuile()],
+      ["mahjong", "Mahjong", "mj", window.Mahjong.tuile()],
       ["sudoku", "Sudoku", "sdk", grille(["5 3 .", "6 . 1", ". 9 8"], "t-sdk2", true)],
       ["puzzle", "Puzzle", "pz", `<span class="t-mini t-pieces">${pieces}</span>`],
     ];
@@ -226,7 +232,7 @@
   // lien : la catégorie est un jeu, on y va directement ; ni l'un ni l'autre : « Bientôt ».
   const CATEGORIES = [
     { id: "lettres", nom: "Jeux de lettres", cls: "lettres", jeux: ["alphamot", "chasse-croise", "mot-mysterieux", "mots-cases", "mots-codes", "mots-zigzag", "puzzlettres"] },
-    { id: "casse-tetes", nom: "Casse-têtes", cls: "casse", jeux: ["sudoku"] },
+    { id: "casse-tetes", nom: "Casse-têtes", cls: "casse", jeux: ["mahjong", "sudoku"] },
     { id: "puzzle", nom: "Puzzle", cls: "pz", lien: "#/puzzle" },
     { id: "reussites", nom: "Réussites", cls: "rs", lien: "#/reussites" },
     { id: "classiques", nom: "Classiques", cls: "classiques", jeux: [] },
@@ -239,7 +245,7 @@
   function dessinCategorie(c, d) {
     const jeu = (id) => (d.find((x) => x[0] === id) || [])[3] || "";
     if (c.id === "lettres") return `<span class="c-pile">${jeu("mots-cases")}${jeu("mots-codes")}</span>`;
-    if (c.id === "casse-tetes") return jeu("sudoku");
+    if (c.id === "casse-tetes") return `<span class="c-pile c-pile-mj">${jeu("sudoku")}${jeu("mahjong")}</span>`;
     if (c.id === "puzzle") return jeu("puzzle");
     if (c.id === "reussites") return jeu("reussites");
     if (c.id === "classiques") {
@@ -352,6 +358,49 @@
     document.title = "Sudoku";
     nettoyage = window.Sudoku.ouvrir(app, n);
     entree("sudoku");
+  }
+
+  // ---------- Mahjong : choix du motif (les donnes sont fabriquées par l'appli) ----------
+  function ecranAccueilMahjong() {
+    vider();
+    document.title = "Mahjong";
+    const cartes = window.Mahjong.MOTIFS.map((M) => {
+      const e = window.Mahjong.etat(M.id);
+      let etat, classe = "";
+      if (!e.existe) etat = "Nouvelle partie";
+      else if (e.fini) { etat = "Terminée ✓ — touchez pour rejouer"; classe = "finie"; }
+      else etat = `En cours : ${e.reste} tuile${e.reste > 1 ? "s" : ""} sur ${e.total}`;
+      const prog = e.existe && !e.fini ? `<span class="barre-prog"><span style="width:${(100 * (e.total - e.reste)) / e.total}%"></span></span>` : "";
+      return `<a class="carte mj-motif ${classe}" href="#/mahjong/${M.id}">
+          ${window.Mahjong.silhouette(M.id, 64)}
+          <span class="mj-motif-txt">
+            <span class="sdk-etoiles" aria-hidden="true">${"★".repeat(M.etoiles)}<span>${"★".repeat(5 - M.etoiles)}</span></span>
+            <span class="carte-nom">${M.nom}</span>
+            <span class="carte-sous">${e.total} tuiles. ${M.desc}</span>
+            <span class="carte-etat">${etat}${e.reussies ? ` · ${e.reussies} réussie${e.reussies > 1 ? "s" : ""}` : ""}</span>
+            ${prog}
+          </span>
+        </a>`;
+    }).join("");
+    app.innerHTML = `
+      <div class="page">
+        <header class="barre">
+          <a class="btn btn-retour" href="${retourJeu("mahjong")[0]}">${retourJeu("mahjong")[1]}</a>
+          <h1>Mahjong</h1>
+        </header>
+        <p class="pz-consigne">Choisissez un motif</p>
+        <div class="mj-motifs">${cartes}</div>
+      </div>`;
+  }
+
+  function ecranJeuMahjong(id) {
+    if (!window.Mahjong.MOTIFS.some((M) => M.id === id)) { location.hash = "#/mahjong"; return; }
+    // Partie terminée : nouvelle donne en arrivant.
+    if (window.Mahjong.etat(id).fini) window.Mahjong.nouvelle(id);
+    vider();
+    document.title = "Mahjong";
+    nettoyage = window.Mahjong.ouvrir(app, id);
+    entree("mahjong");
   }
 
   // ---------- Réussites (jeux de cartes, donnes fabriquées par l'appli) ----------
@@ -1099,6 +1148,8 @@
     else if (CATEGORIES.some((c) => c.id === ecran && c.jeux && c.jeux.length)) ecranCategorie(ecran);
     else if (ecran === "reussites" && a) ecranJeuReussite(a);
     else if (ecran === "reussites") ecranAccueilReussites();
+    else if (ecran === "mahjong" && a) ecranJeuMahjong(a);
+    else if (ecran === "mahjong") ecranAccueilMahjong();
     else if (ecran === "sudoku" && a) ecranJeuSudoku(a);
     else if (ecran === "sudoku") ecranAccueilSudoku();
     else ecranPortail();

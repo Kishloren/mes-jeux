@@ -14,8 +14,8 @@ Cible prioritaire : les tablettes, en mode portrait.
   dans [docs/specification-bibliotheque.md](docs/specification-bibliotheque.md)
   (`https://www.stansgames.fr/jeux-tablette/api`) et conserve les contenus téléchargés sur l'appareil (IndexedDB).
   Les mots codés sont acceptés aux formats `mes-jeux-carnet-mc` et `mes-jeux-pack-mots-codes`.
-- Jeux : Chassé-croisé, Mots codés, Mot mystérieux (`mes-jeux-pack-mot-mysterieux`), Alphamot (`mes-jeux-pack-alphamot`), Mots en zigzag (`mes-jeux-pack-mots-zigzag`), Mots casés (`mes-jeux-pack-mots-cases`), Puzzlettres (`mes-jeux-pack-puzzlettres`, grille croisée en pièces de 3 × 3 à remettre en place, `js/puzzlettres.js`), Sudoku (grilles fabriquées par l'appli, 5 niveaux, `js/sudoku.js`), Réussites (Klondike, FreeCell, Spider, Pyramide : donnes fabriquées par l'appli, `js/reussites.js`, jeu de cartes français dessiné en SVG dans `js/cartes.js` ; figures = dessins du portrait de Paris de David Bellot sur toute la carte, LGPL, `img/cartes-paris/`, crédit dans le menu Partie), Puzzle.
-- Accueil : six catégories qui remplissent l'écran sans défilement (2 × 3 en portrait, 3 × 2 en paysage) : Jeux de lettres, Casse-têtes (Sudoku), Puzzle, Réussites, Classiques et Jeux de société (ces deux-là vides, marquées « Bientôt »). Les catégories et leurs jeux sont listés dans `CATEGORIES` (`js/app.js`) ; une catégorie à plusieurs jeux ouvre sa page (`#/lettres`, `#/casse-tetes`), et le retour d'un jeu y ramène.
+- Jeux : Chassé-croisé, Mots codés, Mot mystérieux (`mes-jeux-pack-mot-mysterieux`), Alphamot (`mes-jeux-pack-alphamot`), Mots en zigzag (`mes-jeux-pack-mots-zigzag`), Mots casés (`mes-jeux-pack-mots-cases`), Puzzlettres (`mes-jeux-pack-puzzlettres`, grille croisée en pièces de 3 × 3 à remettre en place, `js/puzzlettres.js`), Sudoku (grilles fabriquées par l'appli, 5 niveaux, `js/sudoku.js`), Mahjong (réussite de tuiles à vider par paires, 5 motifs, `js/mahjong.js` : chaque donne est fabriquée à rebours, donc toujours gagnable ; « Mélanger » redistribue les tuiles restantes de façon gagnable, en remettant au besoin en jeu les dernières paires retirées ; tuiles « riichi-mahjong-tiles » de FluffyStuff, domaine public CC0, `img/mahjong/`), Réussites (Klondike, FreeCell, Spider, Pyramide : donnes fabriquées par l'appli, `js/reussites.js`, jeu de cartes français dessiné en SVG dans `js/cartes.js` ; figures = dessins du portrait de Paris de David Bellot sur toute la carte, LGPL, `img/cartes-paris/`, crédit dans le menu Partie), Puzzle.
+- Accueil : six catégories qui remplissent l'écran sans défilement (2 × 3 en portrait, 3 × 2 en paysage) : Jeux de lettres, Casse-têtes (Mahjong, Sudoku), Puzzle, Réussites, Classiques et Jeux de société (ces deux-là vides, marquées « Bientôt »). Les catégories et leurs jeux sont listés dans `CATEGORIES` (`js/app.js`) ; une catégorie à plusieurs jeux ouvre sa page (`#/lettres`, `#/casse-tetes`), et le retour d'un jeu y ramène.
 - Aucune photo personnelle ne doit être ajoutée à ce dépôt public.
 - Puzzle : l'accueil présente les packs d'images de la tablette ; le bouton ＋ permet d'en télécharger
   et de créer des packs avec ses photos (tablette ou Google Photos, mise en place : `docs/google-photos.md`).
@@ -63,3 +63,8 @@ La progression est enregistrée dans le navigateur de l'appareil (localStorage),
 « Mes images » (photos en données base64) et la progression, et les restaure ailleurs : autre navigateur
 (Chrome → appli « Accueil » de la tablette), ou après une réinitialisation. Les packs du catalogue ne sont pas
 inclus (ils se retéléchargent). Banc : `jeux-tablette/test/sauvegarde-mes-images-cdp.js`.
+
+## Bancs du Mahjong
+
+`node jeux-tablette/test/mahjong-donnes.js [n]` rejoue n donnes par motif, les mélanges et les déblocages ;
+`jeux-tablette/test/appli-mahjong-visual.js` vérifie chaque motif à l'écran (tablette, téléphones) et joue des parties au toucher jusqu'à la victoire.
