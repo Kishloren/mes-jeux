@@ -1,6 +1,6 @@
 // Jeu de cartes français, dessiné en SVG : enseignes pique, cœur, carreau, trèfle ; index
-// A, 2…10, V, D, R ; figures du portrait de Paris (portrait officiel) : dessins de David Bellot
-// (SVG-cards, licence LGPL, img/cartes-paris/LICENCE.md), sous le grand index de l'appli. Les dessins sont déclarés une fois dans un <svg> caché ; chaque carte
+// A, 2…10 ; figures du portrait de Paris (portrait officiel) : dessins de David Bellot
+// (SVG-cards, licence LGPL, img/cartes-paris/LICENCE.md) sur toute la carte, avec leurs index R, D, V. Les dessins sont déclarés une fois dans un <svg> caché ; chaque carte
 // les réutilise (<use>), à n'importe quelle taille.
 // Couleurs : 0 pique, 1 cœur, 2 carreau, 3 trèfle. Rangs : 1 (as) à 13 (roi).
 (function () {
@@ -56,20 +56,23 @@
   }
 
   function face(s, r) {
-    let h = `<rect x="2" y="2" width="196" height="276" rx="16" fill="#fffdf8" stroke="#b9b1a2" stroke-width="3"/>` + index(s, r);
-    if (r === 1) h += pip(s, 100, 174, 104, false);
-    else if (r <= 10) h += POINTS[r].map(([x, y]) => pip(s, 56 + x * 88, 104 + y * 146, 40, y > 0.5)).join("");
-    else {
-      // Portrait de David Bellot, recadré de 5 unités pour ôter son propre bord ; le cadre épouse
-      // ses proportions (157,09 × 232,67) sur 190 de haut, centré.
-      const ht = 190, lg = Math.round(ht * 157.09 / 232.67 * 10) / 10, x = Math.round((200 - lg) / 2 * 10) / 10;
-      h += `<rect x="${x}" y="80" width="${lg}" height="${ht}" rx="8" fill="#fff"/>`
-        + `<svg x="${x}" y="80" width="${lg}" height="${ht}" viewBox="5 5 157.09 232.67" preserveAspectRatio="xMidYMid meet">`
-        + `<image href="${fichierFigure(s, r)}" width="167.09" height="242.67"/></svg>`
-        + `<rect x="${x}" y="80" width="${lg}" height="${ht}" rx="8" fill="none" stroke="${coul(s)}" stroke-width="3"/>`;
+    const bord = `<rect x="2" y="2" width="196" height="276" rx="16" fill="#fffdf8" stroke="#b9b1a2" stroke-width="3"/>`;
+    let h;
+    if (r >= 11) {
+      // Figure : le dessin de David Bellot occupe toute la carte (ses propres index dans les coins),
+      // sans le grand index de l'appli. Son bord est rogné de 3 unités et remplacé par le nôtre ;
+      // l'écart de proportions (167 × 243 contre 200 × 280) est absorbé par un étirement de 4 %.
+      h = bord + `<g clip-path="url(#rs-bord)"><svg x="2" y="2" width="196" height="276" viewBox="3 3 161.09 236.67" preserveAspectRatio="none">`
+        + `<image href="${fichierFigure(s, r)}" width="167.09" height="242.67" preserveAspectRatio="none"/></svg></g>`
+        + `<rect x="2" y="2" width="196" height="276" rx="16" fill="none" stroke="#b9b1a2" stroke-width="3"/>`;
+    } else {
+      h = bord + index(s, r);
+      if (r === 1) h += pip(s, 100, 174, 104, false);
+      else h += POINTS[r].map(([x, y]) => pip(s, 56 + x * 88, 104 + y * 146, 40, y > 0.5)).join("");
     }
     return `<g id="rs-c-${s}-${r}">${h}</g>`;
   }
+
 
   function dos() {
     const centre = [[0, 100, 116], [1, 122, 140], [2, 100, 164], [3, 78, 140]].map(([s, x, y]) => pip(s, x, y, 22, false)).join("");
@@ -83,6 +86,7 @@
   function installer() {
     if (document.getElementById("rs-definitions")) return;
     let d = `<defs>
+      <clipPath id="rs-bord"><rect x="2" y="2" width="196" height="276" rx="16"/></clipPath>
       <pattern id="rs-treillis" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M8 0L16 8L8 16L0 8Z" fill="#2c64bd"/><circle cx="8" cy="8" r="1.6" fill="${OR}"/></pattern>`;
     d += ENSEIGNES.map((e, s) => `<symbol id="rs-e${s}" viewBox="0 0 100 100">${e}</symbol>`).join("");
     for (let s = 0; s < 4; s++) for (let r = 1; r <= 13; r++) d += face(s, r);
