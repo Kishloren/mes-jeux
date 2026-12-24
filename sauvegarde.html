@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mes jeux — sauvegarde</title>
+<!--
+  Page d'administration, non reliée à l'appli : sauvegarde et restauration des packs « Mes images »
+  (photos personnelles, IndexedDB « mes-jeux ») et de la progression (localStorage).
+  Sert à passer d'un navigateur à un autre (Chrome → appli « Accueil ») ou à survivre à une
+  réinitialisation de la tablette. Le fichier reste sur l'appareil : rien n'est envoyé.
+-->
+<style>
+  body { font: 22px/1.4 system-ui, sans-serif; margin: 0; padding: 24px; background: #f6f1e7; color: #1b1b1b; }
+  h1 { font-size: 30px; margin: 0 0 8px; }
+  section { background: #fff; border-radius: 16px; padding: 20px; margin: 20px 0; max-width: 760px; }
+  button, label.bouton { display: inline-block; font: bold 24px system-ui, sans-serif; padding: 16px 28px;
+    border: 0; border-radius: 14px; background: #1e7b45; color: #fff; cursor: pointer; }
+  label.bouton { background: #1f5fa8; }
+  .etat { margin-top: 14px; white-space: pre-line; }
+  .erreur { color: #b03a2e; }
+  a { color: #1f5fa8; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Sauvegarde de « Mes jeux »</h1>
+<p>Les packs « Mes images » (vos photos) et la progression des jeux.</p>
+
+<section>
+  <h2>Sauvegarder</h2>
+  <p>Crée un fichier dans les Téléchargements de cet appareil.</p>
+  <button id="exporter">Télécharger la sauvegarde</button>
+  <div class="etat" id="etat-export"></div>
+</section>
+
+<section>
+  <h2>Restaurer</h2>
+  <p>Ajoute les packs du fichier à ceux déjà présents ici (un pack du même nom est remplacé).</p>
+  <label class="bouton">Choisir le fichier de sauvegarde
+    <input id="fichier" type="file" accept=".json,application/json" hidden>
+  </label>
+  <div class="etat" id="etat-import"></div>
+</section>
+
+<p><a href="./">← Revenir à Mes jeux</a></p>
+
+<script>
+(function () {
+  "use strict";
+  const FORMAT = "mes-jeux-sauvegarde";
+  const MES_IMAGES = "mes-images-";
+
+  function db() {
+    return new Promise((ok, ko) => {
+      const r = indexedDB.open("mes-jeux", 1);
+      r.onupgradeneeded = () => {
+        for (const s of ["elements", "images", "grilles"]) {
+          if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: "id" });
+        }
+      };
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => ko(r.error);
+    });
+  }
+  const req = (r) => new Promise((ok, ko) => { r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  const finTx = (tx) => new Promise((ok, ko) => { tx.oncomplete = ok; tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error); });
+
+  const versTexte = (blob) => blob instanceof Blob ? new Promise((ok, ko) => {
+    const f = new FileReader();
+    f.onload = () => ok({ blob: f.result });
+    f.onerror = () => ko(f.error);
+    f.readAsDataURL(blob);
+  }) : Promise.resolve(blob);
+  const versBlob = async (v) => (v && typeof v === "object" && typeof v.blob === "string") ? (await fetch(v.blob)).blob() : v;
+
+  async function convertir(objet, fn) {
+    const out = {};
+    for (const [k, v] of Object.entries(objet)) out[k] = await fn(v);
+    return out;
+  }
+
+  // ---------- Sauvegarder ----------
+  document.getElementById("exporter").addEventListener("click", async () => {
+    const etat = document.getElementById("etat-export");
+    etat.className = "etat";
+    etat.textContent = "Préparation…";
+    try {
+      const d = await db();
+      const elements = (await req(d.transaction("elements").objectStore("elements").getAll()))
+        .filter((e) => e.local && e.id.startsWith(MES_IMAGES));
+      const ids = new Set(elements.flatMap((e) => e.contenu || []));
+      const images = (await req(d.transaction("images").objectStore("images").getAll())).filter((im) => ids.has(im.id));
+      const stockage = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        stockage[k] = localStorage.getItem(k);
+      }
+      const donnees = {
+        format: FORMAT, version: 1, date: new Date().toISOString(),
+        elements: await Promise.all(elements.map((e) => convertir(e, versTexte))),
+        images: await Promise.all(images.map((im) => convertir(im, versTexte))),
+        localStorage: stockage,
+      };
+      const blob = new Blob([JSON.stringify(donnees)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "mes-jeux-sauvegarde-" + new Date().toISOString().slice(0, 10) + ".json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      etat.textContent = `Sauvegarde téléchargée : ${elements.length} pack(s), ${images.length} photo(s), `
+        + `${(blob.size / 1048576).toFixed(1)} Mo.\nFichier : ${a.download} (dossier Téléchargements).`;
+    } catch (e) {
+      etat.className = "etat erreur";
+      etat.textContent = "Échec : " + (e && e.message || e);
+    }
+  });
+
+  // ---------- Restaurer ----------
+  document.getElementById("fichier").addEventListener("change", async (ev) => {
+    const etat = document.getElementById("etat-import");
+    const f = ev.target.files[0];
+    ev.target.value = "";
+    if (!f) return;
+    etat.className = "etat";
+    etat.textContent = "Lecture du fichier…";
+    try {
+      const donnees = JSON.parse(await f.text());
+      if (donnees.format !== FORMAT || donnees.version !== 1) throw new Error("ce fichier n'est pas une sauvegarde de Mes jeux");
+      const elements = await Promise.all(donnees.elements.map((e) => convertir(e, versBlob)));
+      const images = await Promise.all(donnees.images.map((im) => convertir(im, versBlob)));
+      const d = await db();
+      const tx = d.transaction(["elements", "images"], "readwrite");
+      for (const im of images) tx.objectStore("images").put(im);
+      for (const e of elements) tx.objectStore("elements").put(e);
+      await finTx(tx);
+      let n = 0;
+      for (const [k, v] of Object.entries(donnees.localStorage || {})) {
+        // La progression présente ici n'est remplacée que si elle n'existe pas encore.
+        if (localStorage.getItem(k) === null) { localStorage.setItem(k, v); n++; }
+      }
+      etat.innerHTML = "";
+      etat.append(`Restauré : ${elements.length} pack(s), ${images.length} photo(s), ${n} réglage(s) de progression.\n`);
+      const a = document.createElement("a");
+      a.href = "./";
+      a.textContent = "Ouvrir Mes jeux";
+      etat.append(a);
+    } catch (e) {
+      etat.className = "etat erreur";
+      etat.textContent = "Échec : " + (e && e.message || e);
+    }
+  });
+})();
+</script>
+</body>
+</html>

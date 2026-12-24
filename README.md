@@ -58,3 +58,8 @@ ajouter l'origine locale à `JEUX_TABLETTE_CORS_ORIGINS` côté serveur.
 ## Sauvegarde
 
 La progression est enregistrée dans le navigateur de l'appareil (localStorage), les contenus téléchargés dans IndexedDB.
+
+`sauvegarde.html` (page d'administration, non reliée à l'appli) exporte dans un fichier JSON les packs
+« Mes images » (photos en données base64) et la progression, et les restaure ailleurs : autre navigateur
+(Chrome → appli « Accueil » de la tablette), ou après une réinitialisation. Les packs du catalogue ne sont pas
+inclus (ils se retéléchargent). Banc : `jeux-tablette/test/sauvegarde-mes-images-cdp.js`.
