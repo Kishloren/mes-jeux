@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const VERSION_APP = "46"; // à incrémenter avec VERSION dans sw.js
+  const VERSION_APP = "47"; // à incrémenter avec VERSION dans sw.js
 
   const Store = {
     get(cle, defaut) {

@@ -1,5 +1,5 @@
 // Jeu de cartes français, dessiné en SVG : enseignes pique, cœur, carreau, trèfle ; index
-// A, 2…10 ; figures du portrait de Paris (portrait officiel) : dessins de David Bellot
+// A, 2…10 au graphisme normalisé (index dans deux coins, symboles aux places habituelles) ; figures du portrait de Paris (portrait officiel) : dessins de David Bellot
 // (SVG-cards, licence LGPL, img/cartes-paris/LICENCE.md) sur toute la carte, avec leurs index R, D, V. Les dessins sont déclarés une fois dans un <svg> caché ; chaque carte
 // les réutilise (<use>), à n'importe quelle taille.
 // Couleurs : 0 pique, 1 cœur, 2 carreau, 3 trèfle. Rangs : 1 (as) à 13 (roi).
@@ -46,14 +46,16 @@
     10: [[0, 0], [1, 0], [0.5, 1 / 6], [0, 1 / 3], [1, 1 / 3], [0, 2 / 3], [1, 2 / 3], [0.5, 5 / 6], [0, 1], [1, 1]],
   };
 
-  // Index en haut de la carte, assez grand pour rester lisible quand les cartes se chevauchent.
-  function index(s, r) {
+  // Index normalisé, dans deux coins opposés : la valeur au-dessus d'un petit symbole de la couleur
+  // (taille calée sur les index des figures de David Bellot, pour un jeu homogène).
+  function coin(s, r) {
     const t = RANGS[r];
-    const texte = t === "10"
-      ? `<text x="11" y="63" font-size="58" textLength="80" lengthAdjust="spacingAndGlyphs">10</text>`
-      : `<text x="16" y="64" font-size="64">${t}</text>`;
-    return `<g fill="${coul(s)}" font-family="${POLICE}" font-weight="bold">${texte}</g>${pip(s, 158, 40, 56)}`;
+    const valeur = t === "10"
+      ? `<text x="23" y="45" font-size="36" text-anchor="middle" textLength="34" lengthAdjust="spacingAndGlyphs">10</text>`
+      : `<text x="23" y="45" font-size="38" text-anchor="middle">${t}</text>`;
+    return `<g fill="${coul(s)}" font-family="${POLICE}" font-weight="bold">${valeur}</g>${pip(s, 23, 64, 24, false)}`;
   }
+  const index = (s, r) => coin(s, r) + `<g transform="rotate(180 100 140)">${coin(s, r)}</g>`;
 
   function face(s, r) {
     const bord = `<rect x="2" y="2" width="196" height="276" rx="16" fill="#fffdf8" stroke="#b9b1a2" stroke-width="3"/>`;
@@ -67,8 +69,9 @@
         + `<rect x="2" y="2" width="196" height="276" rx="16" fill="none" stroke="#b9b1a2" stroke-width="3"/>`;
     } else {
       h = bord + index(s, r);
-      if (r === 1) h += pip(s, 100, 174, 104, false);
-      else h += POINTS[r].map(([x, y]) => pip(s, 56 + x * 88, 104 + y * 146, 40, y > 0.5)).join("");
+      if (r === 1) h += pip(s, 100, 140, 96, false);
+      // Symboles du centre aux places habituelles, entre les deux index ; ceux du bas tête-bêche.
+      else h += POINTS[r].map(([x, y]) => pip(s, 64 + x * 72, 52 + y * 176, 38, y > 0.5)).join("");
     }
     return `<g id="rs-c-${s}-${r}">${h}</g>`;
   }
