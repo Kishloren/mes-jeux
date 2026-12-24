@@ -1,12 +1,12 @@
 // Jeu de cartes français, dessiné en SVG : enseignes pique, cœur, carreau, trèfle ; index
-// A, 2…10, V, D, R ; figures en portrait double à la française, avec leurs noms traditionnels
-// (portrait de Paris). Les dessins sont déclarés une fois dans un <svg> caché ; chaque carte
+// A, 2…10, V, D, R ; figures du portrait de Paris (portrait officiel) : dessins de David Bellot
+// (SVG-cards, licence LGPL, img/cartes-paris/LICENCE.md), sous le grand index de l'appli. Les dessins sont déclarés une fois dans un <svg> caché ; chaque carte
 // les réutilise (<use>), à n'importe quelle taille.
 // Couleurs : 0 pique, 1 cœur, 2 carreau, 3 trèfle. Rangs : 1 (as) à 13 (roi).
 (function () {
   "use strict";
 
-  const ROUGE = "#c8102e", NOIR = "#1b1b1f", TRAIT = "#2a1f1a", PEAU = "#f6d7b8", OR = "#e2b33c";
+  const ROUGE = "#c8102e", NOIR = "#1b1b1f", OR = "#e2b33c";
   const coul = (s) => (s === 1 || s === 2 ? ROUGE : NOIR);
   const RANGS = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "V", "D", "R"];
   const NOMS_RANGS = ["", "as", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "valet", "dame", "roi"];
@@ -17,8 +17,10 @@
     12: ["Pallas", "Judith", "Rachel", "Argine"],
     13: ["David", "Charles", "César", "Alexandre"],
   };
-  // Vêtements des figures : robe, parement (la dame les porte inversés).
-  const HABITS = [["#2b5aa8", OR], ["#c62f2f", "#2b5aa8"], [OR, "#c62f2f"], ["#3f8a4e", "#c62f2f"]];
+  // Fichiers des figures (img/cartes-paris), par rang puis couleur (pique, cœur, carreau, trèfle).
+  const FICHIERS = { 11: "Jack", 12: "Queen", 13: "King" };
+  const ENSEIGNES_EN = ["spades", "hearts", "diamonds", "clubs"];
+  const fichierFigure = (s, r) => `img/cartes-paris/${FICHIERS[r]}_of_${ENSEIGNES_EN[s]}_fr.svg`;
   const POLICE = `'DejaVu Serif Couverture', Georgia, 'Times New Roman', serif`;
 
   const ENSEIGNES = [
@@ -53,60 +55,18 @@
     return `<g fill="${coul(s)}" font-family="${POLICE}" font-weight="bold">${texte}</g>${pip(s, 158, 40, 56)}`;
   }
 
-  // Moitié haute d'une figure (le portrait est double : la moitié basse est son image retournée).
-  function demiFigure(s, r) {
-    const [c1, c2] = r === 12 ? [HABITS[s][1], HABITS[s][0]] : HABITS[s];
-    const t = `stroke="${TRAIT}" stroke-width="2" stroke-linejoin="round"`;
-    let h = "";
-    // Attribut tenu dans la main droite (derrière la main).
-    if (r === 13) h += `<path d="M141 172L138 110" stroke="#8a6a1c" stroke-width="5"/><circle cx="138" cy="103" r="4.5" fill="${OR}" ${t}/><circle cx="132" cy="108" r="3.8" fill="${OR}" ${t}/><circle cx="144" cy="108" r="3.8" fill="${OR}" ${t}/>`;
-    if (r === 11) h += `<path d="M142 172V104" stroke="#7a5a2a" stroke-width="4"/><path d="M142 90L148 104H136Z" fill="#b9c2cc" ${t}/><path d="M143 106Q158 106 157 118Q149 112 143 115Z" fill="#b9c2cc" ${t}/>`;
-    if (r === 12) h += `<path d="M140 150Q136 132 142 116" stroke="#3f8a4e" stroke-width="3" fill="none"/>`
-      + [[0, -6], [6, -2], [4, 5], [-4, 5], [-6, -2]].map(([dx, dy]) => `<circle cx="${142 + dx}" cy="${110 + dy}" r="4.5" fill="#c62f2f"/>`).join("")
-      + `<circle cx="142" cy="110" r="3" fill="${OR}"/>`;
-    // Cheveux de la dame, derrière le visage.
-    if (r === 12) h += `<path d="M83 106Q80 85 100 84Q120 85 117 106L121 128H79Z" fill="#6e4424" ${t}/>`;
-    // Corps, parement, col.
-    h += `<path d="M40 176L47 142Q53 129 76 126H124Q147 129 153 142L160 176Z" fill="${c1}" ${t}/>`;
-    h += `<path d="M88 127H112L116 176H84Z" fill="${c2}" ${t}/><circle cx="100" cy="146" r="4" fill="#fff" ${t}/><circle cx="100" cy="162" r="4" fill="#fff" ${t}/>`;
-    h += `<path d="M74 127Q100 146 126 127L120 121Q100 134 80 121Z" fill="#fff" ${t}/>`;
-    if (r === 13) h += [80, 90, 100, 110, 120].map((x) => `<circle cx="${x}" cy="${x === 100 ? 133 : x === 90 || x === 110 ? 131 : 127}" r="1.6" fill="${TRAIT}"/>`).join("");
-    // Manche et main.
-    h += `<path d="M124 130Q141 133 146 145L137 153Q131 143 120 141Z" fill="${c2}" ${t}/><circle cx="140" cy="150" r="6.5" fill="${PEAU}" ${t}/>`;
-    // Cou et visage.
-    h += `<rect x="94" y="112" width="12" height="14" fill="${PEAU}" ${t}/><ellipse cx="100" cy="103" rx="14" ry="16" fill="${PEAU}" ${t}/>`;
-    h += `<circle cx="95" cy="101" r="1.8" fill="${TRAIT}"/><circle cx="105" cy="101" r="1.8" fill="${TRAIT}"/><path d="M100 103V108" stroke="${TRAIT}" stroke-width="1.5"/>`;
-    if (r === 13) {
-      h += `<path d="M86 104Q87 125 100 129Q113 125 114 104Q108 114 100 114Q92 114 86 104Z" fill="#7b5531" ${t}/>`;
-      h += `<path d="M84 93V76L90 84L95 71L100 82L105 71L110 84L116 76V93Z" fill="${OR}" ${t}/>`;
-    } else if (r === 12) {
-      h += `<path d="M96 113Q100 115 104 113" fill="none" stroke="${TRAIT}" stroke-width="1.5"/>`;
-      h += `<path d="M87 90L89 79L94 85L100 76L106 85L111 79L113 90Z" fill="${OR}" ${t}/>`;
-      h += `<path d="M86 124Q100 134 114 124" fill="none" stroke="${OR}" stroke-width="2.5"/>`;
-    } else {
-      h += `<path d="M92 110Q96 107 100 110Q104 107 108 110Q104 113 100 111Q96 113 92 110Z" fill="#6e4424"/>`;
-      h += `<path d="M112 82Q128 62 150 64Q132 72 119 88Z" fill="#fff" ${t}/>`;
-      h += `<path d="M79 94Q81 76 100 76Q120 76 121 94Z" fill="${c2}" ${t}/><ellipse cx="100" cy="94" rx="25" ry="4.5" fill="${c2}" ${t}/>`;
-    }
-    // La figure est réduite pour tenir dans son demi-cadre (de la couronne à la taille).
-    h = `<g transform="translate(100 173) scale(0.84) translate(-100 -173)">${h}</g>`;
-    // Nom de la figure le long du bord, enseigne dans le coin.
-    const n = FIGURES[r][s].toUpperCase();
-    h += `<text x="37" y="170" transform="rotate(-90 37 170)" font-family="${POLICE}" font-weight="bold" font-size="11" letter-spacing="0.5" fill="${coul(s)}"${n.length > 7 ? ' textLength="76" lengthAdjust="spacingAndGlyphs"' : ""}>${n}</text>`;
-    h += `<use href="#rs-e${s}" x="150" y="86" width="20" height="20" fill="${coul(s)}"/>`;
-    return h;
-  }
-
   function face(s, r) {
     let h = `<rect x="2" y="2" width="196" height="276" rx="16" fill="#fffdf8" stroke="#b9b1a2" stroke-width="3"/>` + index(s, r);
     if (r === 1) h += pip(s, 100, 174, 104, false);
     else if (r <= 10) h += POINTS[r].map(([x, y]) => pip(s, 56 + x * 88, 104 + y * 146, 40, y > 0.5)).join("");
     else {
-      const demi = demiFigure(s, r);
-      h += `<rect x="24" y="80" width="152" height="186" rx="8" fill="#fbf1d9"/>`
-        + `<g clip-path="url(#rs-cadre)"><g>${demi}</g><g transform="rotate(180 100 173)">${demi}</g></g>`
-        + `<path d="M26 173H174" stroke="${coul(s)}" stroke-width="1.5" opacity="0.6"/>`
-        + `<rect x="24" y="80" width="152" height="186" rx="8" fill="none" stroke="${coul(s)}" stroke-width="3"/>`;
+      // Portrait de David Bellot, recadré de 5 unités pour ôter son propre bord ; le cadre épouse
+      // ses proportions (157,09 × 232,67) sur 190 de haut, centré.
+      const ht = 190, lg = Math.round(ht * 157.09 / 232.67 * 10) / 10, x = Math.round((200 - lg) / 2 * 10) / 10;
+      h += `<rect x="${x}" y="80" width="${lg}" height="${ht}" rx="8" fill="#fff"/>`
+        + `<svg x="${x}" y="80" width="${lg}" height="${ht}" viewBox="5 5 157.09 232.67" preserveAspectRatio="xMidYMid meet">`
+        + `<image href="${fichierFigure(s, r)}" width="167.09" height="242.67"/></svg>`
+        + `<rect x="${x}" y="80" width="${lg}" height="${ht}" rx="8" fill="none" stroke="${coul(s)}" stroke-width="3"/>`;
     }
     return `<g id="rs-c-${s}-${r}">${h}</g>`;
   }
@@ -123,7 +83,6 @@
   function installer() {
     if (document.getElementById("rs-definitions")) return;
     let d = `<defs>
-      <clipPath id="rs-cadre"><rect x="24" y="80" width="152" height="186" rx="8"/></clipPath>
       <pattern id="rs-treillis" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M8 0L16 8L8 16L0 8Z" fill="#2c64bd"/><circle cx="8" cy="8" r="1.6" fill="${OR}"/></pattern>`;
     d += ENSEIGNES.map((e, s) => `<symbol id="rs-e${s}" viewBox="0 0 100 100">${e}</symbol>`).join("");
     for (let s = 0; s < 4; s++) for (let r = 1; r <= 13; r++) d += face(s, r);

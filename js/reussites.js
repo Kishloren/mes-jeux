@@ -564,7 +564,8 @@
       boutons.push({ label: "Fermer" });
       UI.modal({
         titre: D.nom,
-        html: `<p>${s.gagnees} partie${s.gagnees > 1 ? "s" : ""} gagnée${s.gagnees > 1 ? "s" : ""} sur ${s.jouees} jouée${s.jouees > 1 ? "s" : ""}.</p>`,
+        html: `<p>${s.gagnees} partie${s.gagnees > 1 ? "s" : ""} gagnée${s.gagnees > 1 ? "s" : ""} sur ${s.jouees} jouée${s.jouees > 1 ? "s" : ""}.</p>`
+          + `<p class="rs-credit">Figures des cartes : David Bellot (SVG-cards), licence LGPL.</p>`,
         boutons,
       });
     }

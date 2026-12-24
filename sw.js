@@ -1,6 +1,6 @@
 // Service worker : l'application fonctionne hors connexion.
 // Changer VERSION à chaque mise en ligne pour forcer la mise à jour.
-const VERSION = "mes-jeux-v44";
+const VERSION = "mes-jeux-v45";
 const FICHIERS = [
   "./",
   "index.html",
@@ -19,6 +19,18 @@ const FICHIERS = [
   "js/sudoku.js",
   "js/cartes.js",
   "js/reussites.js",
+  "img/cartes-paris/King_of_spades_fr.svg",
+  "img/cartes-paris/King_of_hearts_fr.svg",
+  "img/cartes-paris/King_of_diamonds_fr.svg",
+  "img/cartes-paris/King_of_clubs_fr.svg",
+  "img/cartes-paris/Queen_of_spades_fr.svg",
+  "img/cartes-paris/Queen_of_hearts_fr.svg",
+  "img/cartes-paris/Queen_of_diamonds_fr.svg",
+  "img/cartes-paris/Queen_of_clubs_fr.svg",
+  "img/cartes-paris/Jack_of_spades_fr.svg",
+  "img/cartes-paris/Jack_of_hearts_fr.svg",
+  "img/cartes-paris/Jack_of_diamonds_fr.svg",
+  "img/cartes-paris/Jack_of_clubs_fr.svg",
   "js/tutoriel.js",
   "js/tutoriels.js",
   "js/recadrage.js",
